@@ -1,6 +1,6 @@
 #pragma once
 /// @file ConfigManager.hh
-/// @brief Singleton that loads and stores flat JSON config key-value pairs.
+/// @brief Flat JSON config storage with a process-wide default instance.
 ///
 /// Implements a simple hand-rolled parser that handles:
 ///   - String values  (quoted)
@@ -14,11 +14,16 @@
 
 class ConfigManager {
 public:
+    /// Independent instances allow validation of individual configuration layers.
+    ConfigManager() = default;
     /// Return the single global instance.
     static ConfigManager& Instance();
 
+    /// Merge a parsed layer; its keys override existing keys.
+    void MergeFrom(const ConfigManager& other);
+
     /// Load (or merge) a JSON file into the internal map.
-    /// Missing or unreadable files are silently ignored (defaults apply).
+    /// Missing or unreadable files emit a note and leave existing settings intact.
     void LoadFile(const std::string& filename);
 
     std::string GetString(const std::string& key, const std::string& def = "") const;
@@ -28,6 +33,5 @@ public:
     bool        HasKey   (const std::string& key) const;
 
 private:
-    ConfigManager() = default;
     std::map<std::string, std::string> fConfig;
 };

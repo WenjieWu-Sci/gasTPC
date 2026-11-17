@@ -28,7 +28,7 @@
 #include "ConfigManager.hh"
 #include "DetectorConstruction.hh"
 #include "EventAction.hh"
-#include "GasProperties.hh"
+#include "GasConfiguration.hh"
 #include "IonizationModel.hh"
 #include "PhysicsList.hh"
 #include "PrimaryGeneratorAction.hh"
@@ -53,9 +53,13 @@ int main(int argc, char** argv) {
 
     // ---- Load configuration ---------------------------------------------
     auto& cfg = ConfigManager::Instance();
-    cfg.LoadFile("config/gas.json");
-    cfg.LoadFile("config/field.json");
-    cfg.LoadFile(configFile);   // explicit --config overrides bundled defaults
+    GasProperties gasProps;
+    try {
+        gasProps = LoadGasConfiguration(cfg, configFile, std::cout);
+    } catch (const std::exception& error) {
+        std::cerr << "[gasTPC] Configuration error: " << error.what() << '\n';
+        return 1;
+    }
 
     // ---- Create run manager ---------------------------------------------
 #if G4VERSION_NUMBER >= 1070
@@ -71,8 +75,6 @@ int main(int argc, char** argv) {
 #endif
 
     // ---- Build ionisation model (shared across user actions) ------------
-    const std::string gasName = cfg.GetString("gas", "Xe");
-    const GasProperties gasProps = GasPropertiesFactory::GetGas(gasName);
     const IonizationModel ionModel(gasProps);
 
     // ---- Mandatory initialisation ---------------------------------------

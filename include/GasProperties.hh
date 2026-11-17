@@ -2,7 +2,7 @@
 /// @file GasProperties.hh
 /// @brief Gas property data and factory for the ionization model.
 ///
-/// Supported gases: Xe (xenon), SF6, SeF6.
+/// Supported gases: Ar (argon), Xe (xenon), SF6, SeF6.
 
 #include <stdexcept>
 #include <string>

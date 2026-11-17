@@ -1,7 +1,7 @@
 # gasTPC – Geant4 Gas Time Projection Chamber Simulation
 
 A complete C++17 Geant4 simulation of a cylindrical gas TPC supporting
-**Xe**, **SF6**, and **SeF6** fill gases.
+**Ar**, **Xe**, **SF6**, and **SeF6** fill gases.
 
 ## Research studies
 
@@ -92,11 +92,52 @@ Edit `config/detector.json` before building or running:
 { "field_strength_V_per_cm": 500.0 }
 ```
 
+### Effective ionization configuration
+
+At startup, files merge in order: `config/gas.json`, `config/field.json`, then
+the detector file selected by `--config` (default `config/detector.json`).
+`gas` selects the material/model, defaulting to Xe; `gas_name` is only a
+same-file scope tag for W/F, not an alias for the gas selector.
+W/F start from the selected gas's factory values. Each matching or unscoped
+layer may override `w_value_eV` and `fano_factor` independently; later values win.
+A layer tagged for another gas is ignored for W/F and reported, so bundled
+Xe values cannot override Ar/SF6/SeF6. Conflicting same-file `gas`/`gas_name`
+or any unknown gas name fails startup before Geant4 initialization.
+
+W must be finite and positive; F must be finite and nonnegative (the existing
+Gaussian model has no upper F bound). Explicit invalid values fail even in
+overridden/inapplicable layers; they never silently fall back. Numeric strings
+remain accepted for compatibility. The existing parser is line-oriented flat
+JSON (one key per line), not a full JSON validator; missing files retain the
+existing warning/default behavior.
+The returned `GasProperties`, passed to `IonizationModel`, and startup report
+are the effective W/F authority; the generic config map retains the raw merge.
+The report prints the selected gas and each effective W/F value with its source.
+Only W/F overrides are enabled here: attachment/drift/diffusion remain factory
+values, not validated study transport inputs. Ar/Xe baseline provenance is in
+[the adopted reference](studies/energy_resolution/references/transport.md).
+SF6/SeF6 defaults are unchanged; old Ar/Xe W/F can be requested explicitly,
+but are not uncertainty bounds on the adopted baseline.
+
+### Focused parameter tests
+
+From the repository root, with `TEST_DIR` set to a new writable test directory:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Iinclude \
+  tests/test_gas_configuration.cc src/ConfigManager.cc src/GasProperties.cc \
+  src/GasConfiguration.cc src/IonizationModel.cc -o "$TEST_DIR/test_gas_configuration"
+"$TEST_DIR/test_gas_configuration" "$TEST_DIR/fixtures" "$PWD"
+```
+
+This uses no Geant4/ROOT and generates no Geant4 events.
+
 ## Gas Parameters
 
 | Gas  | W-value (eV) | Fano | Attachment (cm⁻¹) | v_drift (cm/µs) |
 |------|-------------|------|-------------------|-----------------|
-| Xe   | 21.9        | 0.17 | 0.00              | 2.0             |
+| Ar   | 26.4        | 0.16 | 0.00              | 1.6             |
+| Xe   | 22.0        | 0.15 | 0.00              | 2.0             |
 | SF6  | 34.0        | 0.57 | 0.05              | 0.1             |
 | SeF6 | 33.0        | 0.55 | 0.03              | 0.2             |
 

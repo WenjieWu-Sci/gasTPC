@@ -1,17 +1,17 @@
 /// @file GasProperties.cc
-/// @brief Pre-set gas parameters for Xe, SF6, and SeF6.
+/// @brief Pre-set gas parameters for Ar, Xe, SF6, and SeF6.
 
 #include "GasProperties.hh"
 
 GasProperties GasPropertiesFactory::GetGas(const std::string& name) {
     // -----------------------------------------------------------------------
-    // Argon (noble gas, W = 26 eV commonly quoted for alpha/electron ionisation)
-    // Fano ~ 0.16 [Do Carmo et al.]; no attachment.
+    // Ar/Xe gas-phase W/F baseline adopted in the energy-resolution study.
+    // Source and scope: studies/energy_resolution/references/transport.md, section 4.
     // -----------------------------------------------------------------------
     if (name == "Ar") {
         return {
             "Ar",
-            26.0,   // wValue        [eV]
+            26.4,   // wValue        [eV]
             0.16,   // fanoFactor
             0.0,    // attachmentCoeff [1/cm]
             1.6,    // driftVelocity  [cm/µs]  order-of-magnitude, not used here
@@ -22,14 +22,13 @@ GasProperties GasPropertiesFactory::GetGas(const std::string& name) {
 
     // -----------------------------------------------------------------------
     // Xenon (non-attaching noble gas, excellent for TPCs)
-    // W = 21.9 eV  [ICRU Report 31]
-    // Fano = 0.17  [Alkhazov et al.]
+    // Same adopted gas-phase reference as Ar; other properties remain legacy.
     // -----------------------------------------------------------------------
     if (name == "Xe") {
         return {
             "Xe",
-            21.9,   // wValue        [eV]
-            0.17,   // fanoFactor
+            22.0,   // wValue        [eV]
+            0.15,   // fanoFactor
             0.0,    // attachmentCoeff [1/cm]  – noble gas, no attachment
             2.0,    // driftVelocity  [cm/µs]  at ~500 V/cm
             0.013,  // diffusionT     [cm/√cm]

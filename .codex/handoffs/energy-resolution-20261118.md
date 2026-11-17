@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-18 · 状态：IN-PROGRESS（S1）；S0 已独立审阅 PASS，协调已放行 S1。
+更新：2026-11-18 · 状态：IN-PROGRESS（S1 数值项 OPEN；窄授权 S2a 实现待独立审阅）。
 
 ## 任务约定与权威
 
@@ -11,8 +11,10 @@
   漂移 1.6 m 大场笼 Qββ 双电子的 1% FWHM 目标；不是实测性能结论。
 - 最新授权（2026-11-18）：用户已授权按方案分阶段实施和研究运行，
   替代此前“仅评估、不执行”。协调已接受 S0 独立审阅并**明确放行 S1**：
-  输运参考、模型与输出合同、文档及机器可读配置架构；尚未放行 S2/S3 实现、
-  Geant4 pilot 或正式事件生产。总体运行授权不替代阶段 gate。
+  输运参考、模型与输出合同、文档及机器可读配置架构。
+  合同子交付通过后，协调按依赖拆分另行放行 **S2a：仅气体电离参数的有效配置**，
+  不消费未知输运/实机几何；整体 S1 不因此 PASS。其余 S2/S3、Geant4 pilot
+  及正式生产仍未放行，总体运行授权不替代子步骤 gate。
 - PLAN 中“当时未执行/不是运行授权”是其建立时的历史事实，原文保持不变。
   用户已接受 PLAN §5.3 的双电子联合朝内条件化建议；不是待实施者任选项。
 - 权威主机/用户：`imp-ubuntu` / `wuwenjie`；唯一实施 checkout：
@@ -84,7 +86,8 @@
 
 ## 有界阶段与出口
 
-S0 已 PASS，S1 在执行，S2–S7 未开始；每阶段出口仍须独立审阅及协调放行。
+S0 已 PASS；S1 合同已 PASS、数值/工具/实机输入仍 OPEN；仅 S2a 窄授权实现待审，
+其余 S2 与 S3–S7 未开始。每个子步骤出口仍须独立审阅及协调放行。
 
 | 阶段 | 有界交付 | 待验证出口 |
 | --- | --- | --- |
@@ -157,19 +160,60 @@ S0 已 PASS，S1 在执行，S2–S7 未开始；每阶段出口仍须独立审�
   唯一必须修正项是目标 R_FWHM 的分母应为峰位而非均值，其余无必须修正项。
   证据为
   `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s1-contracts-5b205cc-20261118/evidence/contract-review.json`。
-- 本次追加文档修复将目标统一为数值半高全宽/E_peak，峰位来自同一选样能谱且
+- 合同修复将目标统一为数值半高全宽/E_peak，峰位来自同一选样能谱且
   记录估计方法；alpha 门槛、beta 1% 判断和最终目标外推均用此定义。
   R_sigma=2.355*sigma/mean 仅作独立高斯等效诊断，非高斯时不替代目标。
-  修复仍待原 Astra 会话复审；整体 S1 部分完成、未通过，S2 仍待协调明确放行。
-  本次仅合同定义与恢复记录，不包含依赖安装授权或模拟运行。
+  修复提交 `7561588898ef2d4c46af903696e8ad7e21420af8` 已获 Astra **PASS**，
+  协调已接受，上一轮唯一问题关闭；证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s1-fwhm-7561588-20261118/evidence/fwhm-rereview.json`。
+  S1 合同部分通过，整体 S1 数值/工具与实机几何输入仍未闭合。
+
+## S2a：有效 W/F 配置（窄授权，实现待审）
+
+- 起点：`7561588898ef2d4c46af903696e8ad7e21420af8`，实施分支干净。
+  本次仅 Ar/Xe 已采用 W/F、配置作用域/优先级、校验、实际值/来源及聚焦测试；
+  不改 Fano 抽样/种子、密度/几何、发生器、扩散或 ENC。
+  协调仅允许纯 C++ 参数测试及必要既有 Geant4 构建，不运行事件样本。
+- `GasPropertiesFactory` 的 Ar/Xe W/F 为 26.4/0.16、22.0/0.15，
+  bundled Xe `gas.json` 同步；SF6/SeF6 及所有非 W/F 工厂值保留。
+  `LoadGasConfiguration` 的返回值直接交给 `IonizationModel`，不再丢弃配置。
+- 保留 gas.json → field.json → detector/显式 --config 的逐键覆盖顺序；
+  `gas` 选择气体，`gas_name` 只绑定同文件 W/F。异气体层不应用 W/F 且打印原因；
+  后层未绑定的 W/F 适用于最终所选气体，同文件两种名称冲突或未知气体明确失败。
+  W 必须有限且 >0，F 有限且 >=0（现有高斯公式无上限）；非法值即使被后层覆盖
+  或属于异气体层也失败。日志逐项给实际气体、W/F 与来源。
+- 兼容/限制：保留数值字符串和缺文件时警告/默认的既有行为；
+  解析器仍为一行一键的 flat JSON，不声称完整 JSON 校验。
+  通用配置映射保留原始合并值，有效 W/F 以返回 GasProperties/日志为准；
+  其它气体参数未新增配置覆盖，旧输运数值不代表本研究 12 点已验证输入。
+- 聚焦验证：父版本探针确认旧 Ar=26/.16、Xe=21.9/.17 未满足采用值；
+  Linux g++ 13.3.0 以 `-std=c++17 -Wall -Wextra -Wpedantic -Werror`
+  编译 [测试](../../tests/test_gas_configuration.cc) 及 ConfigManager/GasProperties/
+  GasConfiguration/IonizationModel，50 项检查通过：默认、显式/部分覆盖、
+  混合优先级、Xe→Ar 隔离、非法值、未知气体、SF6/SeF6 和非 W/F 回归；复现命令见
+  [README](../../README.md#focused-parameter-tests)。
+  实际 gasTPC 对 W=0 配置在创建 run manager 前以退出码 1 拒绝，
+  `startup-invalid.log` 保存带参数名/来源的错误，不进入 Geant4 事件运行。
+  既有 CMake 3.31.11 / Geant4 11.4.0 工程重新配置并以 parallel=2 编译链接成功；
+  没有运行 Geant4 事件，Fano 统计/种子及完整输出 schema 不在本次验证范围。
+- 紧凑证据目录：
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/s2a-effective-gas-20261118-54FuZu/`，
+  含测试二进制/小输入、`parameter-tests.log`、`cmake-configure.log`、
+  `cmake-build.log` 及 `validation.json`；不是物理生产输出。
+- 依赖授权仍 pending：协调只读证据为未发现 gfortran/gfortran-12/13/flang；
+  已有 gcc/g++ 13.3.0-6ubuntu2~24.04.1。APT 模拟只新增 gfortran-13、
+  gfortran-13-x86-64-linux-gnu、libgfortran-13-dev、libgfortran5，0 升级/0 删除。
+  协调已向用户请求该 4 包及用户目录独立 Magboltz 授权，尚未回答；不重复追问，
+  本次不安装、不生成输运表。S2a 提交后立即停下，等待 Astra 审阅与协调后续放行。
 
 ## 已知问题、首个未验证 gate 与接续
 
-- **首个未验证 gate：S1 完整性与独立审阅，随后由协调放行。**
+- **当前实施出口：S2a 独立审阅与协调后续放行；整体 S1 仍未闭合。**
   S1 若有缺失参考/依赖，须完成独立可做部分，以 BLOCKED/部分完成返回，
-  不能将缺失值写成 0 或声称完整通过；当前不得开始 S2。
-- PLAN §2–3 已列出的代码风险仍未在 S0 重新验证或修复：
-  阴阳极/读出坐标冲突，P/T/rho 不一致，W/F 配置未实际覆盖，
+  不能将缺失值写成 0 或声称完整通过；已审合同允许不消费缺项的 S2a，
+  不代表其它 S2 或物理运行自动获准。
+- PLAN §2–3 的 W/F 默认值及配置生效已在本次 S2a 实现，仍待独立审阅；
+  其余风险未在此步修复：阴阳极/读出坐标冲突，P/T/rho 不一致，
   电离种子不完整及逐 step 取整/截断保矩，NIEL 能量口径，
   多初级输出不足、旧扩散及另起 W/F 抽样的后处理入口不可直接复用，
   场力影响沉积复用。
@@ -189,5 +233,5 @@ S0 已 PASS，S1 在执行，S2–S7 未开始；每阶段出口仍须独立审�
   S1 接续时再次只读核查：实施分支仍为该 commit，审阅 worktree 为同 commit
   的 detached HEAD，两者均干净。
 - 协调决定：放行 S1；不改科学范围，不新增复合、真实电子学或 DECAY0 前置 gate。
-  当前 owner：Sol High 实施 S1；阶段完成后返回协调转交 Astra High 审阅。
-  S1 verdict：pending；S2–S7 尚未获本轮放行。
+  当前 owner：恢复后的 Sol High 会话，完成窄授权 S2a 后返回协调转交 Astra 审阅。
+  S1 verdict：部分完成（合同 PASS，数值/输入 OPEN）；仅 S2a 获准，其余 S2–S7 未放行。

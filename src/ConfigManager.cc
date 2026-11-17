@@ -32,6 +32,11 @@ ConfigManager& ConfigManager::Instance() {
     return instance;
 }
 
+void ConfigManager::MergeFrom(const ConfigManager& other) {
+    for (const auto& entry : other.fConfig)
+        fConfig[entry.first] = entry.second;
+}
+
 void ConfigManager::LoadFile(const std::string& filename) {
     std::ifstream f(filename);
     if (!f.is_open()) {
@@ -63,8 +68,9 @@ void ConfigManager::LoadFile(const std::string& filename) {
         }
 
         key = stripQuotes(key);
-        if (key.empty() || value.empty()) continue;
+        if (key.empty()) continue;
 
+        // Preserve explicit empty values so strict parameter readers can reject them.
         fConfig[key] = value;
     }
 }
