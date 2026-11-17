@@ -119,6 +119,30 @@ values, not validated study transport inputs. Ar/Xe baseline provenance is in
 SF6/SeF6 defaults are unchanged; old Ar/Xe W/F can be requested explicitly,
 but are not uncertainty bounds on the adopted baseline.
 
+### Reproducible random streams
+
+`random_seed` remains the Geant4/root seed, default 12345, with legal range
+**1..2147483647** (portable positive signed-31-bit input; zero is not an automatic seed).
+Optional `ionization_seed` has range **0..4294967295** for a private `std::mt19937`.
+Both final merged keys require decimal integer digits, optionally quoted; signs,
+fractions, exponents, whitespace inside quoted values and out-of-range inputs fail.
+They are parsed as integers, never through `GetDouble`.
+Without `ionization_seed`, `splitmix64-v1-low32(root)` performs one unsigned
+64-bit SplitMix64 step and takes the low 32 bits; constants/shift order are fixed in
+[RandomSeeds.cc](src/RandomSeeds.cc). For root 12345 the ionization seed is 2849051040;
+root 42 gives 803958421. An explicit ionization seed bypasses derivation.
+
+Main seeds Geant4 once before user-action construction, then prints root/source,
+actual Geant4 seed/engine and actual ionization seed/engine/derivation identity.
+C++ callers must pass the ionization seed to `IonizationModel(gas, seed)`.
+Fano and attachment consume that private stream in call order, independent of
+Geant4. A model continues its state across calls/runs; reconstruction resets it.
+Repeatability requires the same binary, standard library/math environment,
+effective gas parameters and ordered inputs; Geant4 replay also needs identical
+runtime/configuration. Do not override the RNG through macros/UI mid-run.
+`normal_distribution` and `binomial_distribution` are not promised bit-identical
+across platforms/libraries. Sequence checks do not validate Fano moments or small-step bias.
+
 ### Focused parameter tests
 
 From the repository root, with `TEST_DIR` set to a new writable test directory:
@@ -131,6 +155,15 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Iinclude \
 ```
 
 This uses no Geant4/ROOT and generates no Geant4 events.
+
+The seed/ionization sequence test is also pure C++:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Iinclude \
+  tests/test_ionization_seeds.cc src/RandomSeeds.cc src/ConfigManager.cc \
+  src/GasProperties.cc src/IonizationModel.cc -o "$TEST_DIR/test_ionization_seeds"
+"$TEST_DIR/test_ionization_seeds" "$TEST_DIR/seed-fixtures"
+```
 
 ## Gas Parameters
 

@@ -24,6 +24,7 @@
 #include "G4UIExecutive.hh"
 #include "G4UImanager.hh"
 #include "G4VisExecutive.hh"
+#include "Randomize.hh"
 
 #include "ConfigManager.hh"
 #include "DetectorConstruction.hh"
@@ -32,6 +33,7 @@
 #include "IonizationModel.hh"
 #include "PhysicsList.hh"
 #include "PrimaryGeneratorAction.hh"
+#include "RandomSeeds.hh"
 #include "RunAction.hh"
 #include "SteppingAction.hh"
 
@@ -54,8 +56,10 @@ int main(int argc, char** argv) {
     // ---- Load configuration ---------------------------------------------
     auto& cfg = ConfigManager::Instance();
     GasProperties gasProps;
+    RandomSeeds seeds{};
     try {
         gasProps = LoadGasConfiguration(cfg, configFile, std::cout);
+        seeds = ResolveRandomSeeds(cfg);
     } catch (const std::exception& error) {
         std::cerr << "[gasTPC] Configuration error: " << error.what() << '\n';
         return 1;
@@ -75,7 +79,17 @@ int main(int argc, char** argv) {
 #endif
 
     // ---- Build ionisation model (shared across user actions) ------------
-    const IonizationModel ionModel(gasProps);
+    G4Random::setTheSeed(static_cast<long>(seeds.root));
+    const IonizationModel ionModel(gasProps, seeds.ionization);
+    std::cout << "[gasTPC] root_seed=" << seeds.root
+              << " source=" << (cfg.HasKey("random_seed") ? "random_seed" : "default:12345")
+              << "; Geant4_seed=" << G4Random::getTheSeed()
+              << " engine=" << G4Random::getTheEngine()->name()
+              << " rule=identity(root)"
+              << "; ionization_seed=" << ionModel.GetSeed()
+              << " engine=std::mt19937 rule="
+              << (seeds.ionizationExplicit ? "explicit:ionization_seed" : kIonizationSeedDerivation)
+              << '\n';
 
     // ---- Mandatory initialisation ---------------------------------------
     runManager->SetUserInitialization(new DetectorConstruction());

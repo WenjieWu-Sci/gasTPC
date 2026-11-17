@@ -8,8 +8,8 @@
   不运行 Geant4 事件。
 
 S0 与 S1 合同子交付已 PASS；S1 数值/工具及实机几何输入仍 OPEN，整体未通过。
-协调按依赖拆分仅放行 S2a 有效 W/F 配置，本次实现待 Astra 独立审阅；
-其余 S2 及物理运行未放行。详细状态仅维护于上述 handoff。
+S2a 有效 W/F 配置已 PASS；协调仅增放 S2b 可复现电离随机流，本次实现待 Astra 审阅。
+其余 S2 及物理运行未放行；seed 约定见[根 README](../../README.md#reproducible-random-streams)。
 唯一实施 checkout 为 `imp-ubuntu:/home/wuwenjie/gasTPC`，独立审阅 worktree 不用于实施。
 未来数据使用 `/home/wuwenjie/Data/gasTPC-energy-resolution/<run-id>/`；
 本目录不存放大数据、环境或波形，实际运行命令待实现后提供。

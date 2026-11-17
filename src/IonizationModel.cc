@@ -7,9 +7,10 @@
 #include <cmath>
 #include <random>
 
-IonizationModel::IonizationModel(const GasProperties& gas)
+IonizationModel::IonizationModel(const GasProperties& gas, std::uint32_t seed)
     : fGas(gas),
-      fRng(std::random_device{}()),
+      fSeed(seed),
+      fRng(seed),
       fNormalDist(0.0, 1.0)
 {}
 

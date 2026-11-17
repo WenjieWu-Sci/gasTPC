@@ -97,7 +97,7 @@ int main(int argc, char** argv) {
         Check(overridden.log.find("detector.json:w_value_eV") != std::string::npos &&
               overridden.log.find("detector.json:fano_factor") != std::string::npos,
               "Explicit sources reported per parameter");
-        Check(std::abs(IonizationModel(overridden.gas).MeanIonPairs(28000.) - 1000.) < 1e-12,
+        Check(std::abs(IonizationModel(overridden.gas, 12345).MeanIonPairs(28000.) - 1000.) < 1e-12,
               "Resolved W actually reaches IonizationModel");
         std::cout << overridden.log;
 

@@ -39,9 +39,6 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
 {
     auto& cfg = ConfigManager::Instance();
 
-    G4long seed = cfg.GetDouble("random_seed", 12345);
-    G4Random::setTheSeed(seed);
-
     // Particle type
     const std::string pName = cfg.GetString("particle", "gamma");
     auto* table = G4ParticleTable::GetParticleTable();

@@ -8,11 +8,16 @@
 
 #include "GasProperties.hh"
 
+#include <cstdint>
 #include <random>
 
 class IonizationModel {
 public:
-    explicit IonizationModel(const GasProperties& gas);
+    /// Seed controls this model's private mt19937, not the Geant4 engine.
+    IonizationModel(const GasProperties& gas, std::uint32_t seed);
+
+    /// Initial seed identity; draws continue for the lifetime of this instance.
+    std::uint32_t GetSeed() const { return fSeed; }
 
     /// Returns the mean number of ion pairs without fluctuations.
     double MeanIonPairs(double energyDeposit_eV) const;
@@ -23,6 +28,7 @@ public:
 
 private:
     GasProperties fGas;
+    std::uint32_t fSeed;
     mutable std::mt19937 fRng;
     mutable std::normal_distribution<double> fNormalDist;
 };
