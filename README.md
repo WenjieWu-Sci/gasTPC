@@ -3,6 +3,11 @@
 A complete C++17 Geant4 simulation of a cylindrical gas TPC supporting
 **Xe**, **SF6**, and **SeF6** fill gases.
 
+## Research studies
+
+- [Energy-resolution study](studies/energy_resolution/README.md):
+  scientific plan and stage-gated execution status (not validated results).
+
 ## Features
 
 | Feature | Details |

@@ -1,0 +1,137 @@
+# gasTPC 能量分辨率研究 — 执行 handoff
+
+更新：2026-11-18 · 状态：READY-FOR-REVIEW（仅 S0）；研究尚未进入 S1。
+
+## 任务约定与权威
+
+- 科学范围唯一正文：[PLAN.md](../../studies/energy_resolution/PLAN.md)。
+  本 handoff 维护执行状态与 gate，不另建科学方案或第二份执行 handoff。
+- 目标：在 PLAN 的理想 ENC-only 模型下，求实验室 98 芯片、13 cm 漂移、
+  Am-241 5.486 MeV alpha 的 FWHM 门槛，条件性外推到直径 1.2 m、
+  漂移 1.6 m 大场笼 Qββ 双电子的 1% FWHM 目标；不是实测性能结论。
+- 最新授权（2026-11-18）：用户已授权按方案分阶段实施和研究运行，
+  替代此前“仅评估、不执行”。本轮具体任务**只授权执行 S0**；
+  不能据总体运行授权提前开展 S1、实现代码、pilot 或正式生产。
+- PLAN 中“当时未执行/不是运行授权”是其建立时的历史事实，原文保持不变。
+  用户已接受 PLAN §5.3 的双电子联合朝内条件化建议；不是待实施者任选项。
+- 权威主机/用户：`imp-ubuntu` / `wuwenjie`；唯一工作 checkout：
+  `/home/wuwenjie/gasTPC`。Mac 的 nvdex wrapper 仅作协调，不是本研究仓库。
+
+### 角色与逐阶段审阅
+
+- 实施：Sol 6.1 High，`openai/gpt-6.1-sol` / `high`；
+  会话 `ses_e15488ca6ffeior0l0FP8eQzYh`。
+- 独立审阅：Astra High，`openai/gpt-6-astra` / `high`；
+  会话 `ses_e15488ca7ffeEgQOHuj7A0JVGM`。
+- 协调与下一阶段放行：会话 `ses_e15d851bcffeB5XtnCPxYgcf9X`；
+  实施者将阶段结果返回协调会话，由其转交审阅并下达下一阶段任务。
+- 首条任务的模型绑定曾显示 Astra；更正前仅作只读核查，没有文件写入、
+  分支创建或 commit。确认 Sol High 绑定后才开始 S0 写入。
+- 不启动其他代理；实施者不能自审通过或自行越过 gate。
+  每阶段（S6 每批）均须：提交可审查 commit → 返回协调会话 →
+  独立审阅 → 协调会话明确放行。审阅意见及处置回写本文件。
+- 所有源代码、配置、文档修改均须 commit；每个逻辑修改保持可审查。
+  修正用后续 commit，不 amend/rebase 已供审阅的历史。阶段末无本任务未提交修改。
+  **未经新授权不 push/merge**，不强制操作、不自动处理分歧、不覆盖他人改动。
+
+## 固定边界、资源与数据
+
+- 科学约定以 PLAN 全文为准：纯 Ar/Xe，1/10 bar，293.15 K，
+  实际 E=75/200/450 V/cm；仅 C++ `IonizationModel` 产生 `n_e`，
+  后处理不二次电离/Fano；参数化云扩散与守恒分配，不微观追踪全部电子。
+  本轮忽略复合，电子学仅独立 70 e− RMS ENC/通道。
+- 单 alpha/e 严格按 +Z 朝内半球立体角均匀。双电子先按参考模型抽联合运动学
+  及 4π 整体取向，再拒绝整个候选直到两条 `dz>0`，保存接受率和条件化前后分布；
+  不能独立重抽方向、反射入半球或固定角平分线沿 +Z。
+- 98 个位置、sensitive/veto 标签与可读通道掩码不可混同；
+  旧标签不构成已验证的通道工程事实。无宏观场力的沉积复用只是 PLAN §7.1
+  待验证近似，不能作为 field-independent 的已验证物理结论。
+- 仅在 Linux 执行分析、测试、项目 Git；不去 IHEP，不创建 Mac 环境、代码镜像、
+  worktree 或 SSH mount，不批量复制数据。不改硬件、服务、SSH/代理持久配置。
+- 不安装新依赖、不升级环境；缺依赖先报告缺项及最小方案。
+  缺输运点不能猜填；生成 Magboltz 表仍需专项授权。
+- 数据只写新目录 `/home/wuwenjie/Data/gasTPC-energy-resolution/<run-id>/`；
+  原数据、旧研究输出、已交付诊断图与冻结 manifest 不动。
+  大数据、波形、环境不入 Git；保留紧凑报告/配置/证据索引及复现身份。
+- 后续运行证据预算按 PLAN §10：保存可复用沉积/电离、稀疏通道响应、
+  代表事件、汇总表/图/报告、manifest、全部种子和实际配置。
+  ENC 扫描不复制相同沉积；失败事件保留计数/原因。此授权不含清理删除。
+- 2026-11-18 02:19 +08:00 实机快照：20 个可用 CPU，内存 62 GiB
+  （available 60 GiB），`/home/wuwenjie/Data` 所在盘约 1.7 TiB 可用。
+  这是容量快照，不是并发配额或生产预算；S5 测量后再提批次资源/统计预算。
+- 已确认下列路径存在，但 S0 未加载/运行、未验证其科学可用性：
+  Geant4 环境脚本
+  `/home/wuwenjie/software/install/geant4/11.4.0-gcc13-release-mt/bin/geant4.sh`，
+  可执行文件 `/home/wuwenjie/gasTPC/build/gasTPC`。
+  Python 候选 `/home/wuwenjie/nvdex-tpc-readout-analysis/.venv/bin/python`
+  仅确认路径存在；后续实际使用前须核查真实解释器与依赖。
+- 连接使用单次禁用 SSH 复用的选项：
+  `-o BatchMode=yes -o ControlMaster=no -o ControlPath=none -o ConnectTimeout=10`
+  `-o ServerAliveInterval=5 -o ServerAliveCountMax=2`。
+  不把 Mac 的代理端口套到 Ubuntu；网络状态变化先只读核查。
+
+## 有界阶段与出口（未来项均未开始）
+
+每一行的出口仍受独立审阅及协调放行约束；依赖调整由协调会话决定。
+
+| 阶段 | 有界交付 | 待验证出口 |
+| --- | --- | --- |
+| S0 | 建档、原文 PLAN 入 Git、任务分支、唯一执行 handoff 与短入口 | 仅文档；原文哈希、diff、链接、干净提交与授权/gate 一致 |
+| S1 | 输运参考、模型与输出合同；12 点条件/单位/来源及缺项 | 只接受有依据的值；缺项显式阻塞；定义能量、坐标、随机种子与统计口径，不编造参数 |
+| S2 | C++ 基础：坐标/P-T-rho、唯一电离与种子、实际配置和输出/能量口径 | 单位/密度一致，能量及 NIEL 口径清楚，种子复现，电离保矩及 step/cuts 收敛证据 |
+| S3 | 半球源、双电子发生器及聚焦验证 | 单粒子半球均匀；双电子参考联合分布、4π 取向、整候选拒绝、接受率及条件化前后对照 |
+| S4 | 参数化云分配、ENC-only 响应及解析验证 | 电荷守恒、噪声方差、固定 M 解析极限、边界与积分/空间离散/step 收敛 |
+| S5 | 代表性每点 500–1000 事件 pilot；资源/效率/统计预算 | 源/能量/读出/计数验证，耗时/内存/存储及接受率，场力复用近似对照，提交正式样本分批建议；通过前不生产 |
+| S6 | 分批正式样本；先核心 Q 与 alpha，再扩展能量 | 每批配置、种子、证据索引和报告入 commit；独立审阅后协调决定下一批，保留独立事件数与配对相关 |
+| S7 | 外推门槛、敏感性、图表与研究报告 | 两个 Q 的 alpha 门槛及 ENC=70 预测，FWHM/方差/尾部和效率分开，统计与系统敏感性满足 PLAN §10，明确条件性适用范围 |
+
+## S0 执行记录与验证
+
+- 起点及父 revision：`a01d86e4037d9fea4bb089596193201467ade564`；
+  执行前 `main`、本地 `origin/main`、`HEAD` 一致，只有未跟踪的 PLAN。
+  未 fetch；`origin/main` 指本地已有引用，不冒充实时远端服务器核查。
+- 在现有 checkout 从该起点创建本地 `study/energy-resolution`；
+  创建前确认同名分支不存在，无 reset、stash 或清理。
+- PLAN 原文入 Git，SHA256 保持
+  `82e5644d027e29b3c48cf0d8617ff09a5fb82f8f482c6a65172e65d08557c0d9`。
+- 新建本 handoff、[研究入口](../../studies/energy_resolution/README.md)，
+  [根 README](../../README.md) 只增加研究入口链接；无算法、配置或依赖修改。
+- 已读 Mac 协调说明、Linux 全局指令及实际根 README/PLAN；
+  仓库不存在项目级 `AGENTS.md`、`CONTEXT.md`、`docs/README.md` 或
+  `.codex/status.md`，S0 不为凑模板创建这些文件。
+  已读 Linux 共享文档/handoff/long-task/retention 约定、软件工程 handbook
+  §1/§6–7 及绘图约定；本阶段不生成图。
+- 文档检查：Linux `/usr/bin/python3`（实际 Python 3.12.3）只用于标准库文档检查，
+  不作为研究分析环境。已通过：7 个相对文件链接存在、PLAN 原文哈希一致、
+  变更仅限上述 4 份文档、`git diff --check` / `git diff --cached --check`；
+  数据根目录尚不存在。已检查实际 diff，无源码/配置/生成产物混入。
+  PLAN 的未来文件清单是计划文本，不要求当前存在；外部参考内容未在 S0 验证。
+- 本阶段仅文档，不需运行模拟测试；未编译、未运行 gasTPC/pilot/生产、
+  未创建研究数据目录。没有本研究启动的作业、数据或结果。
+- S0 审阅 revision 是本 handoff 初次入 Git 的提交，可在仓库执行
+  `git log --diff-filter=A -1 --format=%H -- .codex/handoffs/energy-resolution-20261118.md`
+  定位；提交后的 SHA、父 revision 和干净状态由阶段回执给出。
+  提交仅落在本地任务分支，未 push/merge。
+
+## 已知问题、首个未验证 gate 与接续
+
+- **首个未验证 gate：S0 独立审阅及协调放行。** 当前不得开始 S1。
+  协调者应将 S0 commit 及本文件交独立审阅者，记录 verdict 和必要修正，
+  再明确派发下一阶段；实施者不自行宣布通过。
+- PLAN §2–3 已列出的代码风险仍未在 S0 重新验证或修复：
+  阴阳极/读出坐标冲突，P/T/rho 不一致，W/F 配置未实际覆盖，
+  电离种子不完整及逐 step 取整/截断保矩，NIEL 能量口径，
+  多初级输出不足、旧扩散及另起 W/F 抽样的后处理入口不可直接复用，
+  场力影响沉积复用。
+- 12 点输运参考数值、实际小装置横向边界/掩码、发生器参考近似、
+  分辨率估计实现、全能条件及容差、实际环境与生产预算仍须相应阶段验证，
+  不能把方案、旧研究标签或现有二进制当作验收证据。
+- 接续时先重新检查主机/用户、branch/revision/dirty、PLAN 哈希及模型绑定。
+  检查是否收到明确下一阶段任务；环境、空闲资源及磁盘状态必须重查。
+
+## 审阅处置（协调会话维护）
+
+- S0 verdict：pending；无独立审阅通过记录。
+- 下一 owner：协调会话转交 Astra High 审阅 S0；Sol High 等待消息。
+- 必审点：PLAN 原文与授权澄清、角色/会话身份、仅文档边界、
+  阶段与生产 gate、数据/资源约束、链接及提交范围。S1–S7 尚未获本轮放行。
