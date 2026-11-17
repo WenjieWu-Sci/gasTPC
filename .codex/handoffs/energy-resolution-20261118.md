@@ -24,7 +24,9 @@
 ### 角色与逐阶段审阅
 
 - 实施：Sol 6.1 High，`openai/gpt-6.1-sol` / `high`；
-  会话 `ses_e15488ca6ffeior0l0FP8eQzYh`。
+  当前会话 `ses_e14c9a2aaffem4Y9PHXv2MfDKW`。
+  旧实施会话 `ses_e15488ca6ffeior0l0FP8eQzYh` 因两次 provider ECONNRESET
+  连接中断后 idle，已由协调停派；保留其历史，不再向其派工。
 - 独立审阅：Astra High，`openai/gpt-6-astra` / `high`；
   会话 `ses_e15488ca7ffeEgQOHuj7A0JVGM`。
 - 协调与下一阶段放行：会话 `ses_e15d851bcffeB5XtnCPxYgcf9X`；
@@ -144,6 +146,22 @@ S0 已 PASS，S1 在执行，S2–S7 未开始；每阶段出口仍须独立审�
   `/home/wuwenjie/Data/gasTPC-energy-resolution/s1-contracts-20261118/`，
   SHA256=`d562d6a59a2710490e2af5b8a686b573d55c4b5d9805ada3d5e45174e86825a7`。
   既有工具缺项不妨碍独立合同工作；不得自行安装或运行 Geant4。
+
+### 合同审阅与实施恢复
+
+- 已采用决定提交 `5b86d3951215665484db77596dc2ee0704157cbf`：
+  Astra 独立审阅 **PASS**，无必须修正项；证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s1-adoption-5b86d39-20261118/evidence/adoption-checks.json`。
+- [合同](../../studies/energy_resolution/CONTRACTS.md) 提交
+  `5b205cc17de90579a412dbfc073839919589a3a8`：Astra 审阅 **NEEDS_FIX**；
+  唯一必须修正项是目标 R_FWHM 的分母应为峰位而非均值，其余无必须修正项。
+  证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s1-contracts-5b205cc-20261118/evidence/contract-review.json`。
+- 本次追加文档修复将目标统一为数值半高全宽/E_peak，峰位来自同一选样能谱且
+  记录估计方法；alpha 门槛、beta 1% 判断和最终目标外推均用此定义。
+  R_sigma=2.355*sigma/mean 仅作独立高斯等效诊断，非高斯时不替代目标。
+  修复仍待原 Astra 会话复审；整体 S1 部分完成、未通过，S2 仍待协调明确放行。
+  本次仅合同定义与恢复记录，不包含依赖安装授权或模拟运行。
 
 ## 已知问题、首个未验证 gate 与接续
 
