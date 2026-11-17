@@ -4,7 +4,7 @@
 - [执行 handoff](../../.codex/handoffs/energy-resolution-20261118.md)：
   最新授权、角色、阶段 gate、验证记录和下一步的唯一维护入口。
 
-当前为 S0 文档基线待独立审阅；尚未实现或运行本研究。
-执行与 Git 位于 `imp-ubuntu:/home/wuwenjie/gasTPC`。
+S0 已 PASS，协调放行 S1 参考与合同工作；详细状态仅维护于上述 handoff。
+唯一实施 checkout 为 `imp-ubuntu:/home/wuwenjie/gasTPC`，独立审阅 worktree 不用于实施。
 未来数据使用 `/home/wuwenjie/Data/gasTPC-energy-resolution/<run-id>/`；
 本目录不存放大数据、环境或波形，实际运行命令待实现后提供。
