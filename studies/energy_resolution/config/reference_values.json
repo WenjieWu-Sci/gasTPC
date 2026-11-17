@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "purpose": "S1 reference proposals for review; not a runnable gasTPC input",
+  "constants_source_id": "nist-codata-2022",
+  "constants": {
+    "boltzmann_J_per_K": 1.380649e-23,
+    "avogadro_per_mol": 6.02214076e23,
+    "bar_Pa": 100000,
+    "atmosphere_Pa": 101325,
+    "torrs_per_atmosphere": 760,
+    "townsend_V_cm2": 1e-17,
+    "electron_rest_energy_keV": 510.99895069,
+    "fine_structure_constant": 0.0072973525643
+  },
+  "gas_reference_proposals": {
+    "Ar": {
+      "W_eV": 26.4, "Fano": 0.16, "W_standard_uncertainty_eV": null, "Fano_standard_uncertainty": null,
+      "source_id": "aprile-doke-0910.4956v1",
+      "scope": "GAS rows of review Tables 2-3; ideal electron/gamma baseline extended to alpha only as an explicit no-recombination model assumption",
+      "molar_mass_reference_g_per_mol": 39.948, "mass_source_id": "ciaaw-argon",
+      "mass_scope": "conventional atmospheric Ar; not an isotope assay",
+      "legacy_code_W_eV": 26.0, "legacy_code_Fano": 0.16
+    },
+    "Xe": {
+      "W_eV": 22.0, "Fano": 0.15, "W_standard_uncertainty_eV": null, "Fano_standard_uncertainty": null,
+      "source_id": "aprile-doke-0910.4956v1",
+      "scope": "GAS rows of review Tables 2-3; not LXe values or a measured alpha-specific Fano factor",
+      "molar_mass_reference_g_per_mol": 131.293, "mass_source_id": "ciaaw-xenon",
+      "mass_scope": "natural atmospheric Xe; Qbb labels do not imply enriched fill gas",
+      "legacy_code_W_eV": 21.9, "legacy_code_Fano": 0.17
+    }
+  },
+  "Q_scales": [
+    {"isotope":"Xe136","daughter_Z":56,"nominal_keV":2457.8,"reference_keV":2457.83,"reference_standard_uncertainty_keV":0.37,"source_id":"redshaw-2007-osti","nominal_source":"PLAN section 7.1 rounded 2.4578 MeV; do not silently change matrix"},
+    {"isotope":"Se82","daughter_Z":36,"nominal_keV":2997.9,"reference_keV":2997.9,"reference_standard_uncertainty_keV":0.3,"source_id":"lincoln-1211.5659v1","nominal_source":"PLAN section 7.1"}
+  ],
+  "alpha_nominal_keV": 5486.0,
+  "alpha_source": "PLAN section 1; ideal monoenergetic main line, not full source response",
+  "uncertainty_policy": "null means not established here, never zero; legacy alternatives are model contrasts, not measured confidence intervals",
+  "adoption_policy": "Review these proposals before S2 uses them; write actual adopted W/F and energy convention to every run manifest"
+}
