@@ -123,6 +123,28 @@ S0 已 PASS，S1 在执行，S2–S7 未开始；每阶段出口仍须独立审�
   定位；提交后的 SHA、父 revision 和干净状态由阶段回执给出。
   提交仅落在本地任务分支，未 push/merge。
 
+## S1 已采用决定与参考子交付审阅
+
+- Astra High 独立审阅 `3d9fcb7a47af85be6c0ac357f6d8281b8273a2b8` 与
+  `df0eadba53bd71ba41b60f9f7408c94f7c23c752`：子交付 **PASS**，无必须修正项。
+  协调已接受；这不等于整体 S1 验收或 S2 放行。
+- 独立固定 detached 证据根：
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s1-refs-df0eadba-20261118/`，
+  其中 `evidence/source-hash-audit.json`、`evidence/contract-checks.json`。
+  据协调审阅回执，13 份来源 SHA、12 点 ideal 换算、JSON 缺失值、13 链接、
+  双电子接受积分均独立通过。审阅 worktree 仅用于审阅，不替代实施 checkout。
+- 协调明确采用：Ar W=26.4 eV/F=0.16，Xe W=22.0 eV/F=0.15；
+  气相 F 为计算参考且此处无给定统计误差，共同 W/F 用于 alpha 仍为理想假设。
+  旧代码值仅为命名模型对照，非不确定度；S1 不改 C++。
+- 协调明确采用 Z=1 理想气体、绝对压强、293.15 K 作为名义 EOS；
+  Geant4 材料 rho、N、E/N 与未来 Magboltz 输入须一致。
+  真实 EOS 适用性/有依据的 Z 敏感性为限制或后续研究，不增设为 S2 编码前置 gate。
+  12 点 vd/CT/CL 仍 OPEN，不从 ideal 换算猜填。
+- `environment-discovery.json` 位于 S1 缓存根
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/s1-contracts-20261118/`，
+  SHA256=`d562d6a59a2710490e2af5b8a686b573d55c4b5d9805ada3d5e45174e86825a7`。
+  既有工具缺项不妨碍独立合同工作；不得自行安装或运行 Geant4。
+
 ## 已知问题、首个未验证 gate 与接续
 
 - **首个未验证 gate：S1 完整性与独立审阅，随后由协调放行。**

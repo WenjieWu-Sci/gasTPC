@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "purpose": "S1 reference proposals for review; not a runnable gasTPC input",
+  "purpose": "Coordinator-adopted S1 reference baseline; not a runnable gasTPC input",
   "constants_source_id": "nist-codata-2022",
   "constants": {
     "boltzmann_J_per_K": 1.380649e-23,
@@ -37,5 +37,5 @@
   "alpha_nominal_keV": 5486.0,
   "alpha_source": "PLAN section 1; ideal monoenergetic main line, not full source response",
   "uncertainty_policy": "null means not established here, never zero; legacy alternatives are model contrasts, not measured confidence intervals",
-  "adoption_policy": "Review these proposals before S2 uses them; write actual adopted W/F and energy convention to every run manifest"
+  "adoption_policy": "Coordinator adopted gas W/F on 2026-11-18 after independent reference-subdelivery PASS; S2 must implement actual parameter use and record adopted values and energy convention"
 }
