@@ -2,10 +2,36 @@
 """Extract and independently unit-check the thermal Magboltz text output."""
 from __future__ import annotations
 import argparse
+import hashlib
+import hmac
 import json
 import math
 import re
+import sys
 from pathlib import Path
+
+
+def require_complete_manifest(point_dir: Path, raw_path: Path) -> dict:
+    """Reject any output whose recorded run did not complete with these exact bytes."""
+    path = point_dir / "manifest.json"
+    if not path.is_file():
+        raise RuntimeError(f"missing required {path}; output is INCOMPLETE and must not be consumed")
+    try:
+        manifest = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"cannot parse required {path}: {exc}") from exc
+    if manifest.get("status") != "RUN_COMPLETE":
+        raise RuntimeError(f"manifest status {manifest.get('status')!r} != RUN_COMPLETE")
+    if manifest.get("returncode") != 0:
+        raise RuntimeError(f"manifest returncode {manifest.get('returncode')!r} != 0")
+    recorded_stdout = manifest.get("stdout")
+    if not isinstance(recorded_stdout, str) or Path(recorded_stdout).resolve() != raw_path.resolve():
+        raise RuntimeError("manifest stdout path does not match point-dir/stdout.log")
+    actual = hashlib.sha256(raw_path.read_bytes()).hexdigest()
+    expected = manifest.get("stdout_sha256")
+    if not isinstance(expected, str) or not hmac.compare_digest(actual, expected):
+        raise RuntimeError("stdout SHA256 mismatch with manifest")
+    return manifest
 
 
 def number(text: str) -> float:
@@ -27,6 +53,7 @@ def main() -> int:
     point_dir = args.point_dir
     point = point_dir.name
     raw_path = point_dir / "stdout.log"
+    require_complete_manifest(point_dir, raw_path)
     raw = raw_path.read_text(errors="replace")
     conditions = json.loads(args.conditions.read_text())["points"][point]
     z = find(r"Z DRIFT VELOCITY\s*=\s*([0-9.+\-DEd]+)\s+MICRONS/NANOSECOND\s+\+\-\s*([0-9.+\-DEd]+)%", raw, "Z drift")
@@ -109,4 +136,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"EXTRACTION_REJECTED: {exc}", file=sys.stderr)
+        raise SystemExit(2)

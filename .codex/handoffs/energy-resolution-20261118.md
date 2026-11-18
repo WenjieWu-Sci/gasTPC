@@ -416,6 +416,19 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 
 ## S1-toolchain-1：Magboltz 工具验证与代表点（窄授权，实现待审）
 
+- 独立 Kimi 审阅 `d489497b3b6038855d7784d809189b5240006354` 为 **NEEDS_FIX**，
+  唯一必须修正项是抽提器忽略 manifest，可能对缺失/INCOMPLETE 输出误放行；其余工具链、
+  数值和报告主体通过。证据：
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s1-toolchain1-d489497-20261118/evidence/review-summary.json`
+  及 `extractor-boundary-tests.json`。
+- 本次仅修复失败消费边界：抽提前强制 manifest 存在且可解析、`status=RUN_COMPLETE`、
+  `returncode=0`、stdout 路径对应及实际 SHA256 完全一致；拒绝均返回非零且不写成功文件。
+  未修改原始 Data、历史 manifest、有效数值或其他报告结论，不合法化自动能量范围失败。
+- 新增 [manifest 边界回归](../../tests/test_magboltz_extractor.py)：2 个有效 Ar/Xe 副本
+  数值逐项不变；缺失、损坏、INCOMPLETE/returncode=1、returncode=1、SHA 不匹配、
+  stdout 路径不匹配及自动范围失败共 7 个反例均以退出码 2 拒绝。
+  证据：`/home/wuwenjie/Data/gasTPC-energy-resolution/extractor-boundary-fix-UP8MfQ/`。
+  修复后仍待独立 Kimi 复审，不启动 NMAX=100 或全 12 点。
 - 起点：`c2c294ae9575c76a33931be4c1b1f7ddc801c78a`，实施前分支干净；
   S2c-1 固定提交未改，未开始 S2c-2。用户授权的四包安装/官方下载/构建由协调已完成，
   本任务未重复安装、下载或覆盖；没有 sudo 密码或额外依赖操作。
