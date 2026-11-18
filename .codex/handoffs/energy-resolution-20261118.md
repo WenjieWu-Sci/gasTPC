@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-18 · 状态：IN-PROGRESS（S1 数值项 OPEN；S2a PASS；窄授权 S2b 实现待审）。
+更新：2026-11-18 · 状态：IN-PROGRESS（S1 数值项 OPEN；S2a/S2b PASS；S2c-1 诊断待独立审阅）。
 
 ## 任务约定与权威
 
@@ -13,7 +13,8 @@
   替代此前“仅评估、不执行”。协调已接受 S0 独立审阅并**明确放行 S1**：
   输运参考、模型与输出合同、文档及机器可读配置架构。
   合同子交付通过后，协调按依赖拆分另行放行 **S2a：仅气体电离参数的有效配置**，
-  不消费未知输运/实机几何；S2a PASS 后仅增放 **S2b：可复现的电离随机流**。
+  不消费未知输运/实机几何；S2a PASS 后增放 **S2b：可复现的电离随机流**，
+  S2b PASS 后仅增放 **S2c-1：现有电离统计诊断与修正方案**。
   整体 S1 不因此 PASS。其余 S2/S3、Geant4 pilot
   及正式生产仍未放行，总体运行授权不替代子步骤 gate。
 - PLAN 中“当时未执行/不是运行授权”是其建立时的历史事实，原文保持不变。
@@ -26,13 +27,15 @@
 
 ### 角色与逐阶段审阅
 
-- 实施：Sol 6.1 High，`openai/gpt-6.1-sol` / `high`；
-  当前会话 `ses_e14c9a2aaffem4Y9PHXv2MfDKW`。
-  旧实施会话 `ses_e15488ca6ffeior0l0FP8eQzYh` 因两次 provider ECONNRESET
-  连接中断后 idle，已由协调停派；保留其历史，不再向其派工。
-- 独立审阅：Astra High，`openai/gpt-6-astra` / `high`；
-  会话 `ses_e15488ca7ffeEgQOHuj7A0JVGM`。
-- 协调与下一阶段放行：会话 `ses_e15d851bcffeB5XtnCPxYgcf9X`；
+- 实施：Kimi 3.1 Pro，`moonshotai-cn/kimi-k3.1-pro`；当前会话
+  `ses_e14c9a2aaffem4Y9PHXv2MfDKW`。用户已明确指令当前协调、实施、独立审阅
+  均切换为 Kimi 3.1 Pro；本实施会话不另起，不再使用 Sol/Astra/OpenAI 模型。
+  历史实施为 Sol 6.1 High；旧实施会话 `ses_e15488ca6ffeior0l0FP8eQzYh`
+  因两次 provider ECONNRESET 连接中断后 idle，已由协调停派，历史保留。
+  本次失败背景为 OpenAI credit_balance_exhausted，不是科学或代码失败。
+- 独立审阅：按用户指令切换为 Kimi 3.1 Pro；原 Astra High 会话
+  `ses_e15488ca7ffeEgQOHuj7A0JVGM` 保持不变，S2c-1 尚待其独立审阅。
+- 协调与下一阶段放行：Kimi 3.1 Pro，会话 `ses_e15d851bcffeB5XtnCPxYgcf9X`；
   实施者将阶段结果返回协调会话，由其转交审阅并下达下一阶段任务。
 - 首条任务的模型绑定曾显示 Astra；更正前仅作只读核查，没有文件写入、
   分支创建或 commit。确认 Sol High 绑定后才开始 S0 写入。
@@ -87,7 +90,7 @@
 
 ## 有界阶段与出口
 
-S0 已 PASS；S1 合同已 PASS、数值/工具/实机输入仍 OPEN；S2a PASS、S2b 窄授权实现待审，
+S0 已 PASS；S1 合同已 PASS、数值/工具/实机输入仍 OPEN；S2a/S2b PASS、S2c-1 诊断待审，
 其余 S2 与 S3–S7 未开始。每个子步骤出口仍须独立审阅及协调放行。
 
 | 阶段 | 有界交付 | 待验证出口 |
@@ -210,8 +213,12 @@ S0 已 PASS；S1 合同已 PASS、数值/工具/实机输入仍 OPEN；S2a PASS�
   协调已向用户请求该 4 包及用户目录独立 Magboltz 授权，尚未回答；不重复追问，
   该子交付未安装、不生成输运表；本次 S2b 也不增加安装授权。
 
-## S2b：可复现电离随机流（窄授权，实现待审）
+## S2b：可复现电离随机流（PASS）
 
+- `766931c03c55a9ac3cc9d399d7c7637711a7eb3f` 已获 Astra **PASS**，协调接受，无必须修正；
+  独立复跑 111+50 项及 12 个补充、8 个 SplitMix64 向量、G4/电离双向隔离、
+  MixMax 边界、实际空宏零事件日志和构建均通过；证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2b-766931c-20261118/evidence/review-summary.json`。
 - 起点：`4f8567f50b993af0b0218a5d7511da22e8b2c626`，实施前分支干净。
   本步仅显式 seed、整数解析/派生、实际日志、种子与序列测试；不改抽样算法、
   几何/密度、源运动学、扩散或 ENC，不运行 Geant4 事件，不推进 S2c。
@@ -240,15 +247,48 @@ S0 已 PASS；S1 合同已 PASS、数值/工具/实机输入仍 OPEN；S2a PASS�
   完整 manifest 留后续输出阶段，必须记 effective GasProperties/seed，而非原始 merged 值。
   本步提交后立即停待 Astra 审阅；S1 数值、Fortran/Magboltz 安装授权及实机输入仍 OPEN。
 
+## S2c-1：现有电离统计诊断与修正方案（窄授权，实现待审）
+
+- 起点：`766931c03c55a9ac3cc9d399d7c7637711a7eb3f`，实施前分支干净。
+  本步只新增可复用诊断、聚合表、报告及本记录；生产 IonizationModel 抽样算法未改，
+  不运行 Geant4 事件，不安装、不做输运，不推进 S2c-2/几何/发生器。
+- [诊断程序](../../studies/energy_resolution/tools/diagnose_ionization_moments.cc)
+  调用真实当前模型，Ar/Xe 采用 26.4/.16、22.0/.15，attachment=0；
+  独立 Gaussian 整数 bin 概率与少量当前模型 MC 对照。
+  [报告](../../studies/energy_resolution/diagnostics/ionization-moments-s2c1.md)、
+  step/分段/MC/F=0 聚合 CSV 及 metadata 已入 Git；大原始样本不入 Git。
+- 覆盖 28 个单 step 案例（0.01–100000 电子均值）、8 个 F=0 案例、
+  112 个固定总能量/分段解析行（500、2457.8、2997.9、5486 keV）。
+  MC 为 28×20000 单 step + 8×1000 聚合事件，合计 8880000 次模型调用；
+  GCC 13.3/C++17/-Werror，运行约 1.30 s，root seed=12345，逐 case seed 在 CSV。
+- 量化发现：Ar 单 step mu=0.1 时当前均值 0.000782701、方差/目标=0.04889；
+  mu=1 时方差/目标=1.32228；mu=50 时为 1.01042。
+  Ar 5486 keV 从 k=1 的方差/目标=1.00000251 到 k=65536 的 1.16417、
+  k=262144 的 1.54490，且 k=262144 均值偏差 +6616.93；Xe 500 keV、k=65536
+  均值偏差 −6286.09、方差/目标=3.61286。当前模型在这些范围明确不满足目标矩，
+  不能以诊断成功或大均值近似代替物理通过。
+- 独立积分采用 n=0 的 Phi((0.5-mu)/sigma) 及 n>=1 的半整数 bin；
+  12 sigma 截断并输出概率与 N^2 尾界。36 组 MC 均值差异最大 2.381 个标准误、
+  方差最大 1.725 个标准误；F=0 非整数均值及 double 半整数边界单列。
+  报告明确非负整数均值 mu=m+f 时 Var>=f(1-f)，小 step 不能一般同时无偏和
+  任意亚 Poisson Fano，换 seed 不能修复。
+- 修正候选仅交审：物理聚合尺度生成总整数电离，再守恒分配；报告给出 multinomial
+  分配下的局部方差和 `(F-1)` 相关项，指出总方差正确不等于局部/分割不变性正确。
+  另一候选是明确可实现尺度的联合离散局部模型；单次大均值取整仅作对照。
+  需协调/独立审阅先决定聚合尺度、局部联合分布和验收口径，再另行授权实现。
+- 证据根：`/home/wuwenjie/Data/gasTPC-energy-resolution/s2c1-ionization-moments-20261118-ioXNaZ/`，
+  含诊断二进制、日志、CSV、runtime 和 `validation.json`。诊断输出不是物理生产结果；
+  S2c-1 提交后立即停待独立 Kimi 审阅，S1 数值、安装授权和实机输入仍 OPEN。
+
 ## 已知问题、首个未验证 gate 与接续
 
-- **当前实施出口：S2b 独立审阅与协调后续放行；整体 S1 仍未闭合。**
+- **当前实施出口：S2c-1 独立审阅与协调后续放行；整体 S1 仍未闭合。**
   S1 若有缺失参考/依赖，须完成独立可做部分，以 BLOCKED/部分完成返回，
   不能将缺失值写成 0 或声称完整通过；已审合同允许不消费缺项的 S2a/S2b，
   不代表其它 S2 或物理运行自动获准。
-- PLAN §2–3 的 W/F 默认值及配置生效已在 S2a PASS；电离随机流本步实现待审；
+- PLAN §2–3 的 W/F 默认值及配置生效已在 S2a PASS；电离随机流已在 S2b PASS；
   其余风险未在此步修复：阴阳极/读出坐标冲突，P/T/rho 不一致，
-  逐 step 取整/截断保矩，NIEL 能量口径，
+  逐 step 取整/截断保矩（S2c-1 已量化，修正未实现），NIEL 能量口径，
   多初级输出不足、旧扩散及另起 W/F 抽样的后处理入口不可直接复用，
   场力影响沉积复用。
 - 12 点输运参考数值、实际小装置横向边界/掩码、发生器参考近似、
@@ -267,5 +307,5 @@ S0 已 PASS；S1 合同已 PASS、数值/工具/实机输入仍 OPEN；S2a PASS�
   S1 接续时再次只读核查：实施分支仍为该 commit，审阅 worktree 为同 commit
   的 detached HEAD，两者均干净。
 - 协调决定：放行 S1；不改科学范围，不新增复合、真实电子学或 DECAY0 前置 gate。
-  当前 owner：恢复后的 Sol High 会话，完成窄授权 S2b 后返回协调转交 Astra 审阅。
-  S1 verdict：部分完成（合同 PASS，数值/输入 OPEN）；S2a PASS，仅增放 S2b，其余未放行。
+  当前 owner：Kimi 3.1 Pro 实施会话，完成窄授权 S2c-1 后返回协调转交独立审阅。
+  S1 verdict：部分完成（合同 PASS，数值/输入 OPEN）；S2a/S2b PASS，仅增放 S2c-1，其余未放行。

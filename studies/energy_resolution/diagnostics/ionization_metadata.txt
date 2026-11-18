@@ -1,0 +1,17 @@
+gas=Ar W_eV=26.4 F=0.16 attachment=0
+gas=Xe W_eV=22 F=0.15 attachment=0
+root_seed=12345
+seed_rule=splitmix64-v1-low32(root+case_index), uint32 addition
+mc_per_step=20000
+mc_events_per_representative=1000
+gaussian_tail_z=12
+compiler=13.3.0
+cplusplus=201703
+model=current IonizationModel; no production source changes
+analytic_bin_edges=n-0.5..n+0.5; n=0 includes all raw values below 0.5
+note=MC standard errors use iid sample fourth moments; analytic sums are not MC
+step_cases=28
+f0_cases=8
+split_rows=112
+mc_step_draws=560000
+mc_event_step_draws=8320000
