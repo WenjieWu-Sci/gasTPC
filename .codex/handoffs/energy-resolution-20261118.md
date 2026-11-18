@@ -387,6 +387,15 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 
 ## S2e-1：理想 EOS 密度与阳极活性面漂移距离（NEEDS_FIX 已修，待复审）
 
+- 独立复审 `c09af2921d5c73c96666b33b54ed8775ac4bd67b` 另有唯一 ULP 定义问题：
+  旧 `4*epsilon*scale` 在 Ar 1 bar 密度上实际接受至 6 步、拒绝第 7 步，并非声明的最多 4 ULP。
+  证据：`/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2e1-material-c09af29-20261118/evidence/review-summary.json`
+  及 `ulp-probe.log`。其余同名材料身份校验与生产集成通过。
+- 本次采用字面实现：从 expected 向 actual 逐次 `nextafter`，最多 4 步到达才接受；
+  非有限值、方向/边界不能匹配均拒绝，不以比例容差冒充 ULP。Ar 1 bar 两侧均为
+  1–4 步接受、第 5 步拒绝，1 ULP 用例保留，NaN/Inf 拒绝。
+  材料测试增至 27 项；生产集成、35、50+111、420086、energy/drift schema 和 G4 构建通过。
+  S2e-1 仍未正式 PASS，待独立 Kimi 复审；未运行新事件或 Magboltz 作业。
 - 独立审阅 `9cb5d05..f142e28` 为 **NEEDS_FIX**：GDML 预定义同名 ArGas/XeGas 可因
   `GetMaterial` 提前返回而绕过统一 EOS；证据
   `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2e1-f142e28-20261118/evidence/review-summary.json`
@@ -397,7 +406,7 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - API 依据：`GetA()` 是 NIST 元素质量，`GetMassOfMolecule()` 保留构造时 A/Avogadro；
   二者都检查，避免只比较名称或漏掉 GDML A 篡改。浮点比较仅允许最多 4 ULP 的文本/
   单位转换表示差，不是物理容差；压力、密度或温度等任何实质不匹配均拒绝。
-- 新增 [材料检查](../../tests/test_material_consistency.cc) 14 项及
+- 新增 [材料检查](../../tests/test_material_consistency.cc) 27 项及
   [生产集成检查](../../tests/test_detector_material_conflict.cc)：同名匹配/不匹配、
   不同名称、Z/A/rho/T/P、非法条件和 1 ULP；匹配预存在可构建，错误密度 XeGas 明确拒绝。
   既有 35、50+111、420086、energy/drift schema 与 G4 parallel=2 构建均通过，无新事件。

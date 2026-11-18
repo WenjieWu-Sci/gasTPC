@@ -16,12 +16,22 @@
 #include <stdexcept>
 #include <string>
 
-/// Four-ULP-scale allowance for GDML text/unit conversion only, not a physical tolerance.
+/// Accept at most four literal nextafter steps for text/unit conversion only.
 inline bool SameMaterialNumber(double actual, double expected) {
-    if (actual == expected) return true;
     if (!std::isfinite(actual) || !std::isfinite(expected)) return false;
-    const double scale = std::max(std::abs(actual), std::abs(expected));
-    return std::abs(actual - expected) <= 4.0 * std::numeric_limits<double>::epsilon() * scale;
+    if (actual == expected) return true;
+    const double direction = actual > expected ? 1.0 : -1.0;
+    for (int step = 0; step < 4; ++step) {
+        expected = std::nextafter(expected,
+                                  direction > 0.0
+                                      ? std::numeric_limits<double>::infinity()
+                                      : -std::numeric_limits<double>::infinity());
+        if (expected == actual) return true;
+        if (!std::isfinite(expected) ||
+            (direction > 0.0 && expected > actual) ||
+            (direction < 0.0 && expected < actual)) return false;
+    }
+    return false;
 }
 
 /// Different names are legacy-compatible. A same-name ArGas/XeGas must satisfy

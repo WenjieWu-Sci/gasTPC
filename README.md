@@ -189,7 +189,7 @@ Hits must satisfy `0<=drift_cm<=L_active`; invalid coordinates fail rather than
 being clamped. GDML requires explicit world-Z `cathode_active_z_cm` and
 `anode_active_z_cm`; missing or invalid values are rejected instead of using
 unrelated cylindrical defaults. A same-name pre-existing ArGas/XeGas must also match
-Z, A, density, temperature and pressure (within at most 4 ULP representation error);
+Z, A, density, temperature and pressure (within at most four literal nextafter steps);
 otherwise it is rejected rather than silently overriding the approved EOS. Different-name
 legacy materials remain supported. Legacy studies that used -Z as the readout
 plane have not been migrated or revalidated.

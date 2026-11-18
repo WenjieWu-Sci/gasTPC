@@ -77,7 +77,9 @@ drift_cm = z_a-z_hit_cm
 纯元素数、Z、NIST 元素质量、构造输入 A、密度、温度和绝对压强；任何不匹配都抛出
 `GasMaterialConflict`，不同名称的历史材料保持兼容。`GetA()` 是 NIST 元素质量，
 `GetMassOfMolecule()` 才保留构造输入 A，因此两类 API 都核对，不能只比较名称。
-比较只允许最多 4 ULP 的文本/单位转换表示差，不是物理容差。
+比较只允许从 expected 向 actual 逐次 `nextafter` 最多 4 步，不是比例容差。
+独立复审指出旧 `4*epsilon*scale` 并非字面 ULP 后已改为该实现；Ar 1 bar 两侧
+均为 1–4 步接受、第 5 步拒绝，NaN/Inf 拒绝。材料检查现为 27 项。
 真实 `G4Material` 14 项检查及 `DetectorConstruction::Construct()` 集成检查通过：
 同名匹配接受，同名错误密度明确拒绝；GDML DriftRegion 仍统一使用批准 EOS。
 

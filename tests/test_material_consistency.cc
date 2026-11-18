@@ -46,6 +46,21 @@ int main() {
         RequireMaterialConsistentWithEOS(*oneUlp, "Ar", 1.0);
         ++checks;
 
+        Check(SameMaterialNumber(ar.rho_g_per_cm3, ar.rho_g_per_cm3), "exact representation equality");
+        double above = ar.rho_g_per_cm3, below = above;
+        for (int step = 1; step <= 5; ++step) {
+            above = std::nextafter(above, std::numeric_limits<double>::infinity());
+            below = std::nextafter(below, -std::numeric_limits<double>::infinity());
+            Check(SameMaterialNumber(above, ar.rho_g_per_cm3) == (step <= 4),
+                  "above expected ULP boundary step " + std::to_string(step));
+            Check(SameMaterialNumber(below, ar.rho_g_per_cm3) == (step <= 4),
+                  "below expected ULP boundary step " + std::to_string(step));
+        }
+        Check(!SameMaterialNumber(std::numeric_limits<double>::quiet_NaN(), ar.rho_g_per_cm3),
+              "NaN rejected");
+        Check(!SameMaterialNumber(std::numeric_limits<double>::infinity(), ar.rho_g_per_cm3),
+              "infinity rejected");
+
         auto* badZ = Material("ArGas", 17, 39.948, ar.rho_g_per_cm3, 293.15, 1.0);
         Reject([&] { RequireMaterialConsistentWithEOS(*badZ, "Ar", 1.0); }, "Z mismatch");
         auto* badA = Material("ArGas", 18, 39.0, ar.rho_g_per_cm3, 293.15, 1.0);
@@ -65,7 +80,7 @@ int main() {
         for (auto* material : {goodAr, goodXe, goodAr10, legacy, oneUlp, badZ, badA, badRho,
                                badTemp, badPressure, tinyPhysicalMismatch}) delete material;
         std::cout << "PASS: " << checks << " checks; same-name match/mismatch, different-name compatibility, "
-                     "Z/A/rho/T/P rejection and 1-ULP representation handling\n";
+                     "Z/A/rho/T/P rejection and literal 4/5-ULP boundaries\n";
     } catch (const std::exception& e) {
         std::cerr << "FAIL: " << e.what() << '\n';
         return 1;
