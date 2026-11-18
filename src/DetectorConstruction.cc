@@ -4,6 +4,7 @@
 #include "DetectorConstruction.hh"
 #include "ConfigManager.hh"
 #include "ElectricField.hh"
+#include "GasEOS.hh"
 
 #include "G4Box.hh"
 #include "G4ChordFinder.hh"
@@ -50,11 +51,15 @@ DetectorConstruction::DetectorConstruction() {
     fAnodeThickness   = cfg.GetDouble("anode_thickness_cm",   0.1) * cm;
     fCathodeThickness = cfg.GetDouble("cathode_thickness_cm", 0.1) * cm;
     fFieldStrength    = cfg.GetDouble("field_strength_V_per_cm", 500.0);
+    fDriftGeometry    = DriftGeometryFromConfig(cfg);
 }
 
 // ---- Construct -----------------------------------------------------------
 
 G4VPhysicalVolume* DetectorConstruction::Construct() {
+    G4cout << "[DetectorConstruction] active_cathode_z_cm=" << fDriftGeometry.cathodeZ_cm
+           << " active_anode_z_cm=" << fDriftGeometry.anodeZ_cm
+           << " active_L_cm=" << fDriftGeometry.activeLength_cm << G4endl;
     if (fMode == "gdml") return ConstructFromGDML();
     return ConstructBuiltin();
 }
@@ -65,18 +70,18 @@ void DetectorConstruction::DefineGasMaterial(const std::string& gasName) {
     auto* nist = G4NistManager::Instance();
 
     if (gasName == "Ar" || gasName == "Xe") {
-        // Noble gas at configurable pressure (ideal-gas density scaling from
-        // STP at 293.15 K).  A dedicated material per gas keeps NIST usage
-        // untouched when pressure is not configured.
+        // Adopted nominal Z=1 ideal EOS; not a real-gas EOS validation.
         const bool isAr = (gasName == "Ar");
         const std::string name = isAr ? "ArGas" : "XeGas";
         if (G4Material::GetMaterial(name, false)) return;
         const double z    = isAr ? 18. : 54.;
         const double a    = isAr ? 39.948 : 131.293;
-        const double rho  = isAr ? 1.7837e-3 : 5.8582e-3;  // g/cm3 at STP
-        const double p_atm = fGasPressure_bar * bar / atmosphere;
-        new G4Material(name, z, a * g / mole, rho * p_atm * (g / cm3),
+        const auto eos = ComputeIdealGasEOS(a, fGasPressure_bar, 293.15, 1.0);
+        new G4Material(name, z, a * g / mole, eos.rho_g_per_cm3 * (g / cm3),
                        kStateGas, 293.15 * kelvin, fGasPressure_bar * bar);
+        G4cout << "[DetectorConstruction] EOS=ideal_Z1 P_abs_bar=" << fGasPressure_bar
+               << " T_K=293.15 rho_g_cm3=" << eos.rho_g_per_cm3
+               << " N_cm-3=" << eos.numberDensity_per_cm3 << G4endl;
         return;
     }
 

@@ -8,6 +8,7 @@
 /// - appends a TPCHit to the current EventAction.
 
 #include "G4UserSteppingAction.hh"
+#include "DriftGeometry.hh"
 
 #include <string>
 
@@ -23,5 +24,5 @@ public:
 private:
     EventAction*   fEventAction;
     std::string    fDriftVolumeName; ///< Logical-volume name to monitor
-    double         fCathodeZ_mm;     ///< Z-position of cathode face (mm, Geant4 units)
+    DriftGeometry  fDriftGeometry;   ///< active gas surfaces in world cm
 };

@@ -1,6 +1,37 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-18 · 状态：IN-PROGRESS（S1-toolchain-1 待审；S2c-1/S2c-2 PASS；S2d-1 实现待审）。
+更新：2026-11-18 12:20 +08:00 · 状态：**PAUSED（用户明确要求暂时断开连接，暂停开发）**。
+
+## 安全暂停记录（当前唯一活动状态）
+
+- 用户于 2026-11-18 12:20 +08:00 明确要求“暂时断开连接，暂停开发”。
+  立即停止 S2e-1 和一切新任务；不启动模拟/测试长作业、安装、输运点或有场长程事件。
+- 父 revision：`9cb5d05b612768407bf0b7ba3b8136e4bbec0975`。
+  当前协调、实施、独立审阅均为 Kimi 3.1 Pro；审阅会话
+  `ses_e15488ca7ffeEgQOHuj7A0JVGM` 已 idle。
+- **WIP SHA：本暂停提交（完整 SHA 以提交后的 HEAD 和回执为准）**。
+  提交信息为 `wip: pause ideal EOS and anode drift work`；这是未验收暂停点，
+  不宣称 S2e-1 完成或通过，也不 amend/push。
+- 已保留 WIP：理想 EOS/漂移几何辅助文件、DetectorConstruction 的 EOS/内侧面接入、
+  SteppingAction 的阳极距离计算、RunAction/CSV/ROOT 的 drift 字段、schema 读回改动及
+  `tests/test_drift_eos.cc`。未 reset、stash 或删除任何现有工作。
+- 已有证据仅包括代码写入及不完整聚焦尝试：`test_drift_eos` 曾编译，但运行在
+  GDML fixture 格式相关拒绝断言处停止（`FAIL: Expected rejection containing requires explicit`）。
+  EOS 参考值比较容差曾调整为 5e-12，但完整测试未通过；S2e-1 的 G4 构建、
+  完整几何/GDML 检查、drift 读回和全部回归均未完成/未验证。
+- 暂停前 dirty 文件为上述 11 个代码/测试文件；本 handoff 一并纳入暂停提交。
+  提交只 stage 这些 WIP 文件，不混入 Data、环境或构建产物；提交后须核查工作树干净。
+- 据协调检查及本次只读 `ps` 核查，没有本研究活跃计算进程；没有新的事件、安装或输运作业。
+- S2c-1/S2c-2/S2d-1 的既有 PASS 保持。S2d-1 有场长程轨迹停滞是独立 gate：
+  有场 15 s 超过 569 万步，无场约 0.43 s 完成；不得静默丢弃或借暂停重跑。
+- **恢复顺序（不得自动视为任何阶段 PASS）：**
+  1. 先审阅并完成 S2e-1 WIP，修正/完成验证后再独立审阅；
+  2. 修复 Magboltz `extract_magboltz.py` 失败消费边界：manifest 必须存在、
+     `status=RUN_COMPLETE` 且 `returncode=0`、stdout SHA256 必须匹配；
+     增加 manifest 缺失和 INCOMPLETE 反例。d489497 其余内容已通过，报告本身不在暂停中修改；
+  3. 修复并复审后才评估 Ar/Xe 两个 NMAX=100 点，全 12 点暂不批准；
+  4. 保持 S2c/S2d 既有 PASS 和长程有场轨迹 gate；完整 manifest、真实 EOS 适用性、
+     其他几何/场力/生产 gate 不因此豁免。
 
 ## 任务约定与权威
 

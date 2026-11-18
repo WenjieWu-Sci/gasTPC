@@ -49,6 +49,7 @@ private:
     std::vector<double> fEdep;
     std::vector<double> fNiel;
     std::vector<double> fEion;
+    std::vector<double> fDriftCm;
     std::vector<double> fTime;
     std::vector<int>    fTrackID;
     std::vector<int>    fPDG;

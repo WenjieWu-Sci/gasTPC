@@ -68,6 +68,7 @@ void RunAction::BeginOfRunAction(const G4Run* run) {
     fTree->Branch("niel",       &fNiel);
     fTree->Branch("eion",       &fEion);
     fTree->Branch("nPrimaryElectrons", &fNPrimaryElectrons);
+    fTree->Branch("drift_cm",   &fDriftCm);
 
     G4cout << "[RunAction] ROOT output → " << fname << G4endl;
 
@@ -91,7 +92,7 @@ void RunAction::BeginOfRunAction(const G4Run* run) {
             fRecordSteps = false;
         } else {
             fSteps << "eventID,trackID,pdg,x_mm,y_mm,z_mm,edep_keV,n_e,creator,"
-                      "niel_keV,eion_keV,n_e_primary\n";
+                      "niel_keV,eion_keV,n_e_primary,drift_cm\n";
             G4cout << "[RunAction] Step records → " << fStepsFile << G4endl;
         }
     }
@@ -182,7 +183,8 @@ void RunAction::FillEvent(int eventID, const std::vector<TPCHit>& hits,
                    << h.creatorProc              << ','
                    << h.nonIonizingEnergyDeposit / keV << ','
                    << h.ionizationEnergyDeposit / keV << ','
-                   << h.nPrimaryElectrons        << '\n';
+                   << h.nPrimaryElectrons        << ','
+                   << h.driftDistance_cm         << '\n';
         }
     }
 
@@ -230,7 +232,7 @@ void RunAction::FillEvent(int eventID, const std::vector<TPCHit>& hits,
     fSurvivingTotal = surviving;
 
     fPosX.clear(); fPosY.clear(); fPosZ.clear();
-    fEdep.clear(); fNiel.clear(); fEion.clear(); fTime.clear();
+    fEdep.clear(); fNiel.clear(); fEion.clear(); fDriftCm.clear(); fTime.clear();
     fTrackID.clear(); fPDG.clear(); fNElectrons.clear();
     fNPrimaryElectrons.clear();
 
@@ -241,6 +243,7 @@ void RunAction::FillEvent(int eventID, const std::vector<TPCHit>& hits,
         fEdep.push_back(h.energyDeposit / keV);
         fNiel.push_back(h.nonIonizingEnergyDeposit / keV);
         fEion.push_back(h.ionizationEnergyDeposit / keV);
+        fDriftCm.push_back(h.driftDistance_cm);
         fTime.push_back(h.time / ns);
         fTrackID.push_back(h.trackID);
         fPDG.push_back(h.pdgCode);

@@ -19,14 +19,9 @@
 
 SteppingAction::SteppingAction(EventAction* eventAction)
     : fEventAction(eventAction),
-      fDriftVolumeName("DriftRegion")
-{
-    // Cathode face z-position (Geant4 internal units) for drift-distance calculation.
-    // Cathode centre at –halfTPCLength + cathodeThickness/2.
-    const double tpcLen_cm     = ConfigManager::Instance().GetDouble("tpc_length_cm", 20.0);
-    const double cathThick_cm  = ConfigManager::Instance().GetDouble("cathode_thickness_cm", 0.1);
-    fCathodeZ_mm = (-(tpcLen_cm / 2.0) + cathThick_cm / 2.0) * cm; // cm → Geant4 internal units
-}
+      fDriftVolumeName("DriftRegion"),
+      fDriftGeometry(DriftGeometryFromConfig(ConfigManager::Instance()))
+{}
 
 void SteppingAction::UserSteppingAction(const G4Step* step) {
     // ---- Check volume ----------------------------------------------------
@@ -55,9 +50,8 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
     const G4double      time = step->GetPreStepPoint()->GetGlobalTime();
     const G4Track*      trk  = step->GetTrack();
 
-    // Drift distance from the cathode face (Geant4 mm → cm)
-    const double driftDist_cm =
-        std::max(0.0, (pos.z() - fCathodeZ_mm) / cm);
+    // +Z drift to the anode gas-side active surface; strict active-volume bounds.
+    const double driftDist_cm = DriftDistanceToAnode(pos.z() / cm, fDriftGeometry);
 
     // ---- Record hit ------------------------------------------------------
     // Eion, not total Edep, is the event-level W-conversion/allocation input.

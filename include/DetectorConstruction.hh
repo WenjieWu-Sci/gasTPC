@@ -14,6 +14,7 @@
 #include "G4VPhysicalVolume.hh"
 #include "G4VUserDetectorConstruction.hh"
 
+#include "DriftGeometry.hh"
 #include <memory>
 #include <string>
 
@@ -47,6 +48,7 @@ private:
     double fAnodeThickness;     ///< mm
     double fCathodeThickness;   ///< mm
     double fFieldStrength;      ///< V/cm
+    DriftGeometry fDriftGeometry; ///< validated active gas surfaces (cm)
 
     G4LogicalVolume* fDriftLogical = nullptr;
 };

@@ -9,7 +9,7 @@ from collections import defaultdict
 from pathlib import Path
 
 STEP_PREFIX = ["eventID", "trackID", "pdg", "x_mm", "y_mm", "z_mm", "edep_keV", "n_e", "creator"]
-STEP_SUFFIX = ["niel_keV", "eion_keV", "n_e_primary"]
+STEP_SUFFIX = ["niel_keV", "eion_keV", "n_e_primary", "drift_cm"]
 EVENT_PREFIX = ["eventID", "n_hits", "edep_total_keV", "zmin_mm", "zmax_mm", "rmax_mm", "x0_mm", "y0_mm", "z0_mm", "theta_deg", "phi_deg"]
 EVENT_SUFFIX = ["niel_total_keV", "eion_total_keV", "n_e_primary_total", "n_e_surviving_total"]
 
@@ -26,6 +26,7 @@ def main():
     ap.add_argument("--prefix", default="probe")
     ap.add_argument("--requested-events", type=int, required=True)
     ap.add_argument("--noble", action="store_true", help="require primary=surviving for Ar/Xe")
+    ap.add_argument("--active-length-cm", type=float, default=None)
     args = ap.parse_args()
     root = args.run_dir
     steps_path = root / f"{args.prefix}_steps.csv"
@@ -50,6 +51,10 @@ def main():
         residual = abs(values["edep_keV"] - values["niel_keV"] - values["eion_keV"])
         max_residual = max(max_residual, residual)
         assert close(values["edep_keV"], values["niel_keV"] + values["eion_keV"], values["edep_keV"]), row
+        drift = float(row["drift_cm"])
+        assert math.isfinite(drift) and drift >= 0, row
+        if args.active_length_cm is not None:
+            assert drift <= args.active_length_cm, row
         primary, surviving = int(row["n_e_primary"]), int(row["n_e"])
         assert primary >= surviving >= 0, row
         if args.noble:
@@ -107,6 +112,7 @@ def main():
         "new_event_columns": EVENT_SUFFIX,
         "noble_primary_equals_surviving": args.noble,
         "root_runtime_checked": False,
+        "active_length_cm": args.active_length_cm,
     }
     (root / "schema-validation.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result))
