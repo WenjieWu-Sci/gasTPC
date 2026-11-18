@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 
 SteppingAction::SteppingAction(EventAction* eventAction)
     : fEventAction(eventAction),
@@ -39,6 +40,14 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
 
     // ---- Energy deposit --------------------------------------------------
     const G4double edep = step->GetTotalEnergyDeposit();
+    const G4double niel = step->GetNonIonizingEnergyDeposit();
+    if (!std::isfinite(edep) || !std::isfinite(niel) || edep < 0.0 || niel < 0.0 ||
+        niel > edep)
+        throw std::runtime_error("SteppingAction: require finite 0 <= NIEL <= Edep_total");
+    const G4double eion = edep - niel;
+    if (!std::isfinite(eion) || eion < 0.0)
+        throw std::runtime_error("SteppingAction: invalid Eion=Edep_total-NIEL");
+    // No hidden NIEL tolerance: total-positive/pure-NIEL hits remain with Eion=0.
     if (edep <= 0.0) return;
 
     // ---- Kinematics ------------------------------------------------------
@@ -51,10 +60,12 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
         std::max(0.0, (pos.z() - fCathodeZ_mm) / cm);
 
     // ---- Record hit ------------------------------------------------------
-    // Ionization is deferred to one event-level allocation in EventAction.
+    // Eion, not total Edep, is the event-level W-conversion/allocation input.
     TPCHit hit;
     hit.position      = pos;
     hit.energyDeposit = edep;
+    hit.nonIonizingEnergyDeposit = niel;
+    hit.ionizationEnergyDeposit = eion;
     hit.time          = time;
     hit.trackID       = trk->GetTrackID();
     hit.pdgCode       = trk->GetDefinition()->GetPDGEncoding();

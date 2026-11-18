@@ -19,11 +19,14 @@ public:
 
     // ---- hit data -------------------------------------------------------
     G4ThreeVector position;
-    double energyDeposit = 0.0; ///< MeV
+    double energyDeposit = 0.0; ///< Total Edep, Geant4 internal MeV; legacy field
+    double nonIonizingEnergyDeposit = 0.0; ///< NIEL, Geant4 internal MeV
+    double ionizationEnergyDeposit = 0.0; ///< Eion=Edep-NIEL, Geant4 internal MeV
     double time          = 0.0; ///< ns
     int    trackID       = 0;
     int    pdgCode       = 0;
-    int    nElectrons    = 0;   ///< ionisation electrons after attachment
+    int    nElectrons    = 0;   ///< surviving electrons after attachment (legacy)
+    int    nPrimaryElectrons = 0; ///< primary electrons before attachment
     double driftDistance_cm = 0.0; ///< internal event-level allocation input
     /// Creator process of this track: 0 primary/other, 1 photoelectric,
     /// 2 Compton, 3 Rayleigh.  Lets gamma studies tag the first interaction.

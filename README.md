@@ -178,9 +178,20 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Iinclude \
 
 With ROOT: `output.root` containing a `tpc` TTree with per-hit branches
 `eventID`, `nHits`, `posX/Y/Z` (mm), `edep` (keV), `time` (ns),
-`trackID`, `pdg`, `nElectrons`.
+`trackID`, `pdg`, `nElectrons` (surviving). New per-hit `niel` and `eion`
+(keV) and `nPrimaryElectrons` are appended; event totals are available as
+`edepTotal_keV`, `nielTotal_keV`, `eionTotal_keV`, `nPrimaryElectronsTotal`,
+`nSurvivingElectronsTotal`. Existing branches are not redefined.
 
 Without ROOT: `output_summary.csv` with aggregate run statistics.
+The step CSV preserves its old prefix `eventID,trackID,pdg,x_mm,y_mm,z_mm,edep_keV,n_e,creator`
+and appends `niel_keV,eion_keV,n_e_primary`; `n_e` remains surviving.
+The event CSV preserves its old prefix and appends
+`niel_total_keV,eion_total_keV,n_e_primary_total,n_e_surviving_total`.
+`edep_keV`/`edep_total_keV` remain total deposits; NIEL is a subcomponent,
+and Eion is total minus NIEL. Pure-NIEL deposits remain as zero-Eion rows.
+Summary adds `TotalPrimaryElectrons`, `TotalEdep_keV`, `TotalNIEL_keV`, and
+`TotalEion_keV`. See [the S2d-1 schema report](studies/energy_resolution/diagnostics/s2d1-energy-schema.md).
 
 ## License
 

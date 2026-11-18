@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-18 · 状态：IN-PROGRESS（S1-toolchain-1 待审；S2c-1 PASS；S2c-2 实现待独立审阅）。
+更新：2026-11-18 · 状态：IN-PROGRESS（S1-toolchain-1 待审；S2c-1/S2c-2 PASS；S2d-1 实现待审）。
 
 ## 任务约定与权威
 
@@ -18,6 +18,7 @@
   用户另行明确授权 **S1-toolchain-1：Magboltz 工具验证与 Ar/Xe 代表点准备/试算**；
   该输运工具任务与 S2c-1 固定提交审阅并行，不改变 S2c-1 或启动 S2c-2。
   S2c-1 计数修正复审 PASS 后，协调另行放行 **S2c-2：事件级总整数电离与 Eion 权重条件 multinomial 分配**。
+  S2c-2 PASS 后，仅增放 **S2d-1：NIEL/Eion 能量口径与 primary/surviving 输出**。
   整体 S1 不因此 PASS。其余 S2/S3、Geant4 pilot
   及正式生产仍未放行，总体运行授权不替代子步骤 gate。
 - PLAN 中“当时未执行/不是运行授权”是其建立时的历史事实，原文保持不变。
@@ -93,7 +94,7 @@
 
 ## 有界阶段与出口
 
-S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入仍 OPEN；S2a/S2b/S2c-1 PASS、S2c-2 待审，
+S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入仍 OPEN；S2a/S2b/S2c-1/S2c-2 PASS、S2d-1 待审，
 其余 S2 与 S3–S7 未开始。每个子步骤出口仍须独立审阅及协调放行。
 
 | 阶段 | 有界交付 | 待验证出口 |
@@ -290,8 +291,11 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   含诊断二进制、日志、CSV、runtime 和 `validation.json`。诊断输出不是物理生产结果；
   S2c-1 提交后立即停待独立 Kimi 审阅，S1 数值、安装授权和实机输入仍 OPEN。
 
-## S2c-2：事件级总整数电离与条件 multinomial 分配（实现待审）
+## S2c-2：事件级总整数电离与条件 multinomial 分配（PASS）
 
+- `f93e20fb419f24b45cda1e3ea9d8519a6ea82b27` 已获独立 Kimi **PASS**，无必须修正；
+  420086 项、50+111、原始样本总/局部矩、合并/seed/RNG 隔离和低均值非零 abort 均通过；
+  证据为 `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2c2-f93e20f-20261118/evidence/review-summary.json`。
 - 起点：`722d97d42083ac5233856c38dad36b939e6e67d5`，实施前分支干净；
   S2c-1 已 PASS，Magboltz d489497 仍在独立审阅，未修改其报告或启动 12 点。
   本步不改几何/密度/发生器/扩散/ENC/输运，不安装、不运行 Geant4 事件。
@@ -316,6 +320,33 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - [报告](../../studies/energy_resolution/diagnostics/s2c2-event-ionization.md)及三份聚合 CSV、
   metadata 入 Git；原始输出在 `/home/wuwenjie/Data/gasTPC-energy-resolution/s2c2-event-ionization-GVx6r9/`。
   实现后仍待独立 Kimi 审阅，未宣称 S2c-2 通过；完成后立即停下，不推进 S2d。
+
+## S2d-1：NIEL/Eion 能量口径与 primary/surviving 输出（实现待审）
+
+- 起点：`f93e20fb419f24b45cda1e3ea9d8519a6ea82b27`，实施前分支干净；
+  S2c-2 已 PASS。仅本步能量字段、primary/surviving 输出和读回验证，不改几何/P-T-rho、
+  发生器、输运、ENC、完整 manifest 或坐标改造，不启动 12 点。
+- `SteppingAction` 使用实际 `GetTotalEnergyDeposit` 与 `GetNonIonizingEnergyDeposit`，
+  严格检查有限 `0<=NIEL<=Edep_total`，记录 `Eion=Edep_total-NIEL`，无隐藏容差；
+  纯 NIEL step 保留零权重。`EventAction` 仅以逐 hit Eion 进行 W 换算和权重分配，
+  零 Eion 事件不耗电离随机流，事件高斯域外拒绝不变。
+- `TPCHit`/CSV/ROOT 保留旧总沉积和 surviving 字段，追加 NIEL/Eion/primary；
+  `n_e`/ROOT `nElectrons` 仍是 surviving。事件 CSV 追加 `niel_total_keV,eion_total_keV,
+  n_e_primary_total,n_e_surviving_total`；summary 增加 primary 及三种能量总量。
+  ROOT 增加每 hit NIEL/Eion/primary 和每 event 总量分支，旧分支不清空/重定义。
+- [schema 报告](../../studies/energy_resolution/diagnostics/s2d1-energy-schema.md)定义单位、
+  兼容列和读回规则；[读回测试](../../tests/check_energy_schema.py)检查 Edep=NIEL+Eion、
+  汇总、primary>=surviving 及 Ar/Xe 相等。既有 50+111 和 S2c-2 420086 项回归、
+  GCC 13.3/Geant4 parallel=2 构建通过；ROOT_DIR-NOTFOUND，ROOT 运行读回未执行。
+- 额外诊断授权仅使用 8 个请求事件：长程 alpha 4 个未完成并单独保留失败现场；
+  100 keV alpha 2 个完成、21 step、1 个纯 NIEL step，总量 Edep=201.146、NIEL=13.4636、
+  Eion=187.683 keV，primary=surviving=7110；662 keV gamma 2 个完成且无沉积，
+  两个 zero-Eion 事件及 -999 sentinel 通过。请求未超过 10，未挑选失败事件。
+  证据：`/home/wuwenjie/Data/gasTPC-energy-resolution/s2d1-energy-schema-Eha0C8/`。
+- 文本读回最大能量残差 6.3e-5 keV，使用明确打印精度容差 rel=1e-6/abs=1e-3 keV；
+  生产 NIEL 检查不容差。attachment 仍只在事件分配后按段一次，primary>=surviving。
+  完整 manifest、阳极活性面漂移距离、P/T/rho、全部 primary 运动学和 ROOT 实机读回仍 OPEN。
+  本实现待独立 Kimi 审阅，未宣称 S2d-1 通过；完成后立即停下，不推进后续阶段。
 
 ## S1-toolchain-1：Magboltz 工具验证与代表点（窄授权，实现待审）
 
@@ -355,13 +386,13 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 
 ## 已知问题、首个未验证 gate 与接续
 
-- **当前实施出口：S2c-2 与 S1-toolchain-1 各自独立审阅；S2c-1 已 PASS，整体 S1 仍未闭合。**
+- **当前实施出口：S2d-1 与 S1-toolchain-1 各自独立审阅；S2c-1/S2c-2 已 PASS，整体 S1 仍未闭合。**
   S1 若有缺失参考/依赖，须完成独立可做部分，以 BLOCKED/部分完成返回，
   不能将缺失值写成 0 或声称完整通过；已审合同允许不消费缺项的 S2a/S2b，
   不代表其它 S2 或物理运行自动获准。
 - PLAN §2–3 的 W/F 默认值及配置生效已在 S2a PASS；电离随机流已在 S2b PASS；
   其余风险未在此步修复：阴阳极/读出坐标冲突，P/T/rho 不一致，
-  逐 step 取整/截断保矩（S2c-1 已量化，S2c-2 已实现待审），NIEL 能量口径，
+  逐 step 取整/截断保矩（S2c-1 已量化，S2c-2 已 PASS），NIEL/Eion 已在 S2d-1 实现待审；
   多初级输出不足、旧扩散及另起 W/F 抽样的后处理入口不可直接复用，
   场力影响沉积复用。
 - 12 点输运参考数值、实际小装置横向边界/掩码、发生器参考近似、
@@ -380,5 +411,5 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   S1 接续时再次只读核查：实施分支仍为该 commit，审阅 worktree 为同 commit
   的 detached HEAD，两者均干净。
 - 协调决定：放行 S1；不改科学范围，不新增复合、真实电子学或 DECAY0 前置 gate。
-  当前 owner：Kimi 3.1 Pro 实施会话，完成 S2c-2 后返回协调转交独立审阅。
-  S1 verdict：部分完成（合同 PASS，数值/输入 OPEN）；S2a/S2b/S2c-1 PASS，S2c-2 与 S1-toolchain-1 待审。
+  当前 owner：Kimi 3.1 Pro 实施会话，完成 S2d-1 后返回协调转交独立审阅。
+  S1 verdict：部分完成（合同 PASS，数值/输入 OPEN）；S2a/S2b/S2c-1/S2c-2 PASS，S2d-1 与 S1-toolchain-1 待审。

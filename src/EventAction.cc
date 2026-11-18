@@ -22,7 +22,10 @@ void TPCHit::Print() {
            << position.y() / mm << ", "
            << position.z() / mm
            << ") mm | Edep=" << energyDeposit / keV << " keV"
+           << " | NIEL=" << nonIonizingEnergyDeposit / keV << " keV"
+           << " | Eion=" << ionizationEnergyDeposit / keV << " keV"
            << " | t=" << time / ns << " ns"
+           << " | nPrimary=" << nPrimaryElectrons
            << " | nElectrons=" << nElectrons
            << " | PDG=" << pdgCode
            << G4endl;
@@ -41,20 +44,23 @@ void EventAction::BeginOfEventAction(const G4Event* /*event*/) {
 void EventAction::EndOfEventAction(const G4Event* event) {
     const int evtID = event->GetEventID();
 
-    // Existing GetTotalEnergyDeposit is the pre-NIEL-separation interface input
-    // to this step. It is not Eprimary and not yet the S2d Edep_total-NIEL field.
+    // Only the explicitly separated per-hit Eion feeds W conversion and weights.
     std::vector<double> eion_eV;
     std::vector<double> drift_cm;
     eion_eV.reserve(fHits.size());
     drift_cm.reserve(fHits.size());
     for (const auto& hit : fHits) {
-        eion_eV.push_back(hit.energyDeposit / eV);
+        eion_eV.push_back(hit.ionizationEnergyDeposit / eV);
         drift_cm.push_back(hit.driftDistance_cm);
     }
     const auto ionization = fIonizationModel.ComputeEventElectrons(eion_eV, drift_cm);
     for (std::size_t i = 0; i < fHits.size(); ++i) {
-        if (ionization.surviving[i] > static_cast<long long>(std::numeric_limits<int>::max()))
+        if (ionization.primary[i] > static_cast<long long>(std::numeric_limits<int>::max()) ||
+            ionization.surviving[i] > static_cast<long long>(std::numeric_limits<int>::max()))
             throw std::runtime_error("EventAction: hit electron count exceeds TPCHit int");
+        if (ionization.primary[i] < ionization.surviving[i])
+            throw std::runtime_error("EventAction: primary must be >= surviving");
+        fHits[i].nPrimaryElectrons = static_cast<int>(ionization.primary[i]);
         fHits[i].nElectrons = static_cast<int>(ionization.surviving[i]);
     }
 

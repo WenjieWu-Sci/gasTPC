@@ -43,16 +43,25 @@ private:
     // Branch variables (filled per event)
     int                 fEventID   = 0;
     int                 fNHits     = 0;
+    double              fEdepTotalKeV = 0.0, fNielTotalKeV = 0.0, fEionTotalKeV = 0.0;
+    long long           fPrimaryTotal = 0, fSurvivingTotal = 0;
     std::vector<double> fPosX, fPosY, fPosZ;
     std::vector<double> fEdep;
+    std::vector<double> fNiel;
+    std::vector<double> fEion;
     std::vector<double> fTime;
     std::vector<int>    fTrackID;
     std::vector<int>    fPDG;
     std::vector<int>    fNElectrons;
+    std::vector<int>    fNPrimaryElectrons;
 #else
     // Text-file fallback
     std::string fTextFile;
     long long   fTotalElectrons = 0;
+    long long   fTotalPrimaryElectrons = 0;
+    double      fTotalEdepKeV = 0.0;
+    double      fTotalNielKeV = 0.0;
+    double      fTotalEionKeV = 0.0;
     long long   fTotalHits      = 0;
     int         fNEvents        = 0;
 #endif
