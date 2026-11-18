@@ -5,6 +5,7 @@
 #include "ConfigManager.hh"
 #include "ElectricField.hh"
 #include "GasEOS.hh"
+#include "GasMaterialConsistency.hh"
 
 #include "G4Box.hh"
 #include "G4ChordFinder.hh"
@@ -73,12 +74,17 @@ void DetectorConstruction::DefineGasMaterial(const std::string& gasName) {
         // Adopted nominal Z=1 ideal EOS; not a real-gas EOS validation.
         const bool isAr = (gasName == "Ar");
         const std::string name = isAr ? "ArGas" : "XeGas";
-        if (G4Material::GetMaterial(name, false)) return;
         const double z    = isAr ? 18. : 54.;
         const double a    = isAr ? 39.948 : 131.293;
         const auto eos = ComputeIdealGasEOS(a, fGasPressure_bar, 293.15, 1.0);
-        new G4Material(name, z, a * g / mole, eos.rho_g_per_cm3 * (g / cm3),
-                       kStateGas, 293.15 * kelvin, fGasPressure_bar * bar);
+        if (auto* existing = G4Material::GetMaterial(name, false)) {
+            RequireMaterialConsistentWithEOS(*existing, gasName, fGasPressure_bar);
+            return;
+        }
+        auto* material = new G4Material(name, z, a * g / mole,
+                                        eos.rho_g_per_cm3 * (g / cm3),
+                                        kStateGas, 293.15 * kelvin, fGasPressure_bar * bar);
+        RequireMaterialConsistentWithEOS(*material, gasName, fGasPressure_bar);
         G4cout << "[DetectorConstruction] EOS=ideal_Z1 P_abs_bar=" << fGasPressure_bar
                << " T_K=293.15 rho_g_cm3=" << eos.rho_g_per_cm3
                << " N_cm-3=" << eos.numberDensity_per_cm3 << G4endl;

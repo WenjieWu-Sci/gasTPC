@@ -385,8 +385,24 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   完整 manifest、阳极活性面漂移距离、P/T/rho、全部 primary 运动学和 ROOT 实机读回仍 OPEN。
   本实现待独立 Kimi 审阅，未宣称 S2d-1 通过；完成后立即停下，不推进后续阶段。
 
-## S2e-1：理想 EOS 密度与阳极活性面漂移距离（实现待独立审阅）
+## S2e-1：理想 EOS 密度与阳极活性面漂移距离（NEEDS_FIX 已修，待复审）
 
+- 独立审阅 `9cb5d05..f142e28` 为 **NEEDS_FIX**：GDML 预定义同名 ArGas/XeGas 可因
+  `GetMaterial` 提前返回而绕过统一 EOS；证据
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2e1-f142e28-20261118/evidence/review-summary.json`
+  及 `gdml-material-review.json`。simple_tpc.gdml 的 XenonGas 不触发该问题，通用边界仍须修。
+- 本次仅增加同名材料一致性校验：预存在材料不再直接接受，逐项核对纯元素数、Z、
+  NIST 元素质量、构造输入 A、rho、T、绝对 P；不一致抛出 `GasMaterialConflict`，
+  新建材料也自检。不同名称历史材料保持兼容，GDML DriftRegion 仍统一赋值批准 EOS。
+- API 依据：`GetA()` 是 NIST 元素质量，`GetMassOfMolecule()` 保留构造时 A/Avogadro；
+  二者都检查，避免只比较名称或漏掉 GDML A 篡改。浮点比较仅允许最多 4 ULP 的文本/
+  单位转换表示差，不是物理容差；压力、密度或温度等任何实质不匹配均拒绝。
+- 新增 [材料检查](../../tests/test_material_consistency.cc) 14 项及
+  [生产集成检查](../../tests/test_detector_material_conflict.cc)：同名匹配/不匹配、
+  不同名称、Z/A/rho/T/P、非法条件和 1 ULP；匹配预存在可构建，错误密度 XeGas 明确拒绝。
+  既有 35、50+111、420086、energy/drift schema 与 G4 parallel=2 构建均通过，无新事件。
+  证据：`/home/wuwenjie/Data/gasTPC-energy-resolution/s2e1-material-consistency-W0poYu/`。
+  S2e-1 其他验证结论保留，整步仍未正式 PASS，待独立 Kimi 复审。
 - 用户已明确“现在继续”解除暂停。历史 WIP 为 `e70aa039e1dfe47d2e3ecb98e08f4132274dad96`，
   其父为 `9cb5d05b612768407bf0b7ba3b8136e4bbec0975`；最终审阅应覆盖整个 WIP+修正，
   不把暂停 commit 单独当 PASS。S2c/S2d 既有 PASS 与有场轨迹 gate 保持。

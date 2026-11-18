@@ -10,7 +10,7 @@
   局部矩/协方差和分段不变性验证；PASS。
 - [S2d-1 NIEL/Eion 输出](diagnostics/s2d1-energy-schema.md)：能量子项、primary/surviving
   schema、Geant4 诊断事件和 CSV 读回；PASS。
-- [S2e-1 EOS 与阳极漂移](diagnostics/s2e1-drift-eos.md)：理想密度、活性面、drift_cm、GDML 配置及无场读回；实现待独立审阅。
+- [S2e-1 EOS 与阳极漂移](diagnostics/s2e1-drift-eos.md)：理想密度、活性面、drift_cm、GDML 配置及无场读回；同名材料需 Z/A/rho/T/P 一致，NEEDS_FIX 已修待复审。
 - [执行 handoff](../../.codex/handoffs/energy-resolution-20261118.md)：
   最新授权、角色、阶段 gate、验证记录和下一步的唯一维护入口。
 - [S2a 聚焦参数测试](../../README.md#focused-parameter-tests)：纯 C++ 配置/电离参数验证，

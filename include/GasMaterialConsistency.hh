@@ -1,0 +1,64 @@
+#pragma once
+/// @file GasMaterialConsistency.hh
+/// @brief Strict same-name material/EOS consistency checks.
+
+#include "GasEOS.hh"
+#include "G4Material.hh"
+#include "G4NistManager.hh"
+#include "G4PhysicalConstants.hh"
+#include "G4SystemOfUnits.hh"
+
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <limits>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+
+/// Four-ULP-scale allowance for GDML text/unit conversion only, not a physical tolerance.
+inline bool SameMaterialNumber(double actual, double expected) {
+    if (actual == expected) return true;
+    if (!std::isfinite(actual) || !std::isfinite(expected)) return false;
+    const double scale = std::max(std::abs(actual), std::abs(expected));
+    return std::abs(actual - expected) <= 4.0 * std::numeric_limits<double>::epsilon() * scale;
+}
+
+/// Different names are legacy-compatible. A same-name ArGas/XeGas must satisfy
+/// the requested pure-gas identity and every physical property exactly up to
+/// the tiny representation rule above; mismatches throw with both values.
+inline void RequireMaterialConsistentWithEOS(const G4Material& material,
+                                             const std::string& gasName,
+                                             double pressure_bar) {
+    if (gasName != "Ar" && gasName != "Xe")
+        throw std::runtime_error("GasMaterialConflict: unsupported gas '" + gasName + "'");
+    const std::string expectedName = gasName + "Gas";
+    if (material.GetName() != expectedName) return;
+    const bool isAr = gasName == "Ar";
+    const double z = isAr ? 18.0 : 54.0;
+    const double a = isAr ? 39.948 : 131.293;
+    const auto eos = ComputeIdealGasEOS(a, pressure_bar, 293.15, 1.0);
+    // GetA() is the NIST element mass, while GetMassOfMolecule() retains the
+    // constructor's A. Check both without creating any reference material.
+    const auto* expectedElement = G4NistManager::Instance()->FindOrBuildElement(G4lrint(z));
+    auto fail = [&](const std::string& field, double actual, double expected) {
+        std::ostringstream message;
+        message << std::setprecision(17)
+                << "GasMaterialConflict: " << expectedName << ' ' << field
+                << " mismatch: actual=" << actual << " expected=" << expected;
+        throw std::runtime_error(message.str());
+    };
+    if (material.GetNumberOfElements() != 1)
+        fail("element_count", material.GetNumberOfElements(), 1.0);
+    if (material.GetZ() != z) fail("Z", material.GetZ(), z);
+    if (!SameMaterialNumber(material.GetA(), expectedElement->GetA()))
+        fail("A_isotope", material.GetA(), expectedElement->GetA());
+    if (!SameMaterialNumber(material.GetMassOfMolecule(), a * g / mole / CLHEP::Avogadro))
+        fail("A_g_per_mol", material.GetMassOfMolecule() * CLHEP::Avogadro / (g / mole), a);
+    if (!SameMaterialNumber(material.GetDensity(), eos.rho_g_per_cm3 * (g / cm3)))
+        fail("rho_g_per_cm3", material.GetDensity() / (g / cm3), eos.rho_g_per_cm3);
+    if (!SameMaterialNumber(material.GetTemperature(), 293.15 * kelvin))
+        fail("temperature_K", material.GetTemperature() / kelvin, 293.15);
+    if (!SameMaterialNumber(material.GetPressure(), pressure_bar * bar))
+        fail("pressure_bar", material.GetPressure() / bar, pressure_bar);
+}

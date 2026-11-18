@@ -71,6 +71,16 @@ drift_cm = z_a-z_hit_cm
   `tests/check_energy_schema.py --active-length-cm 19.8` 读回通过；NIEL/Eion、旧列、
   summary 和无场退出状态均有效。请求/完成事件数为 1/1，未运行有场长程事件。
 
+## 同名材料一致性补充
+
+独立审阅发现 GDML 可预定义同名 ArGas/XeGas 绕过 EOS。现对预存在同名材料逐项检查
+纯元素数、Z、NIST 元素质量、构造输入 A、密度、温度和绝对压强；任何不匹配都抛出
+`GasMaterialConflict`，不同名称的历史材料保持兼容。`GetA()` 是 NIST 元素质量，
+`GetMassOfMolecule()` 才保留构造输入 A，因此两类 API 都核对，不能只比较名称。
+比较只允许最多 4 ULP 的文本/单位转换表示差，不是物理容差。
+真实 `G4Material` 14 项检查及 `DetectorConstruction::Construct()` 集成检查通过：
+同名匹配接受，同名错误密度明确拒绝；GDML DriftRegion 仍统一使用批准 EOS。
+
 ## 剩余限制与下一 gate
 
 真实 EOS 适用性、完整 manifest、GDML/ROOT 实机读回、几何与场力轨迹复用仍未闭合。
