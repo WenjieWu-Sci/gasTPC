@@ -8,6 +8,9 @@
 #include "G4Event.hh"
 #include "G4SystemOfUnits.hh"
 
+#include <limits>
+#include <stdexcept>
+
 // Thread-local G4Allocator for TPCHit (declared extern in TPCHit.hh)
 G4ThreadLocal G4Allocator<TPCHit>* TPCHitAllocator = nullptr;
 
@@ -27,8 +30,8 @@ void TPCHit::Print() {
 
 // ---- EventAction ---------------------------------------------------------
 
-EventAction::EventAction(RunAction* runAction)
-    : fRunAction(runAction)
+EventAction::EventAction(RunAction* runAction, const IonizationModel& ionizationModel)
+    : fRunAction(runAction), fIonizationModel(ionizationModel)
 {}
 
 void EventAction::BeginOfEventAction(const G4Event* /*event*/) {
@@ -37,6 +40,23 @@ void EventAction::BeginOfEventAction(const G4Event* /*event*/) {
 
 void EventAction::EndOfEventAction(const G4Event* event) {
     const int evtID = event->GetEventID();
+
+    // Existing GetTotalEnergyDeposit is the pre-NIEL-separation interface input
+    // to this step. It is not Eprimary and not yet the S2d Edep_total-NIEL field.
+    std::vector<double> eion_eV;
+    std::vector<double> drift_cm;
+    eion_eV.reserve(fHits.size());
+    drift_cm.reserve(fHits.size());
+    for (const auto& hit : fHits) {
+        eion_eV.push_back(hit.energyDeposit / eV);
+        drift_cm.push_back(hit.driftDistance_cm);
+    }
+    const auto ionization = fIonizationModel.ComputeEventElectrons(eion_eV, drift_cm);
+    for (std::size_t i = 0; i < fHits.size(); ++i) {
+        if (ionization.surviving[i] > static_cast<long long>(std::numeric_limits<int>::max()))
+            throw std::runtime_error("EventAction: hit electron count exceeds TPCHit int");
+        fHits[i].nElectrons = static_cast<int>(ionization.surviving[i]);
+    }
 
     // Primary vertex/direction for the events-level record.
     G4ThreeVector pos(0.0, 0.0, 0.0), dir(0.0, 0.0, 1.0);

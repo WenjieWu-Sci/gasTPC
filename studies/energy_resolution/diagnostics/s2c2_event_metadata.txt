@@ -1,0 +1,8 @@
+root_seed_examples=98765,24681357,13579
+mc_events_per_case=30000
+mean_domain=mean>=1000,F*mean>=100,mean>=100*F
+moment_tolerance=6 MC standard errors plus 0.1% variance model allowance in declared domain
+compiler=13.3.0
+checks=420086
+production_algorithm=one event Gaussian-round/clamp total then conditional multinomial; attachment once per segment
+note=statistical checks support the declared domain; low positive means and F=0 noninteger means are rejected

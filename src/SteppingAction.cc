@@ -16,10 +16,8 @@
 #include <algorithm>
 #include <cmath>
 
-SteppingAction::SteppingAction(EventAction* eventAction,
-                                const IonizationModel& model)
+SteppingAction::SteppingAction(EventAction* eventAction)
     : fEventAction(eventAction),
-      fModel(model),
       fDriftVolumeName("DriftRegion")
 {
     // Cathode face z-position (Geant4 internal units) for drift-distance calculation.
@@ -52,18 +50,15 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
     const double driftDist_cm =
         std::max(0.0, (pos.z() - fCathodeZ_mm) / cm);
 
-    // ---- Ionisation ------------------------------------------------------
-    const double edep_eV  = edep / eV;
-    const int nElectrons  = fModel.ComputeElectrons(edep_eV, driftDist_cm);
-
     // ---- Record hit ------------------------------------------------------
+    // Ionization is deferred to one event-level allocation in EventAction.
     TPCHit hit;
     hit.position      = pos;
     hit.energyDeposit = edep;
     hit.time          = time;
     hit.trackID       = trk->GetTrackID();
     hit.pdgCode       = trk->GetDefinition()->GetPDGEncoding();
-    hit.nElectrons    = nElectrons;
+    hit.driftDistance_cm = driftDist_cm;
 
     // Creator process (photon physics diagnostics; primary track -> 0)
     if (const auto* cp = trk->GetCreatorProcess()) {

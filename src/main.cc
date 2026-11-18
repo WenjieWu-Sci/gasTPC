@@ -97,12 +97,12 @@ int main(int argc, char** argv) {
 
     // ---- User actions ---------------------------------------------------
     auto* runAction   = new RunAction();
-    auto* eventAction = new EventAction(runAction);
+    auto* eventAction = new EventAction(runAction, ionModel);
 
     runManager->SetUserAction(new PrimaryGeneratorAction());
     runManager->SetUserAction(runAction);
     runManager->SetUserAction(eventAction);
-    runManager->SetUserAction(new SteppingAction(eventAction, ionModel));
+    runManager->SetUserAction(new SteppingAction(eventAction));
 
     // ---- Visualisation --------------------------------------------------
     auto* visManager = new G4VisExecutive("Quiet");

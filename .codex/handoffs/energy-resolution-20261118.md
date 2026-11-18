@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-18 · 状态：IN-PROGRESS（S1-toolchain-1 待审；S2c-1 仍待独立审阅；其余数值/几何 OPEN）。
+更新：2026-11-18 · 状态：IN-PROGRESS（S1-toolchain-1 待审；S2c-1 PASS；S2c-2 实现待独立审阅）。
 
 ## 任务约定与权威
 
@@ -17,6 +17,7 @@
   S2b PASS 后仅增放 **S2c-1：现有电离统计诊断与修正方案**。
   用户另行明确授权 **S1-toolchain-1：Magboltz 工具验证与 Ar/Xe 代表点准备/试算**；
   该输运工具任务与 S2c-1 固定提交审阅并行，不改变 S2c-1 或启动 S2c-2。
+  S2c-1 计数修正复审 PASS 后，协调另行放行 **S2c-2：事件级总整数电离与 Eion 权重条件 multinomial 分配**。
   整体 S1 不因此 PASS。其余 S2/S3、Geant4 pilot
   及正式生产仍未放行，总体运行授权不替代子步骤 gate。
 - PLAN 中“当时未执行/不是运行授权”是其建立时的历史事实，原文保持不变。
@@ -92,7 +93,7 @@
 
 ## 有界阶段与出口
 
-S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入仍 OPEN；S2a/S2b PASS、S2c-1 待审，
+S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入仍 OPEN；S2a/S2b/S2c-1 PASS、S2c-2 待审，
 其余 S2 与 S3–S7 未开始。每个子步骤出口仍须独立审阅及协调放行。
 
 | 阶段 | 有界交付 | 待验证出口 |
@@ -249,12 +250,15 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   完整 manifest 留后续输出阶段，必须记 effective GasProperties/seed，而非原始 merged 值。
   本步提交后立即停待 Astra 审阅；S1 数值、Fortran/Magboltz 安装授权及实机输入仍 OPEN。
 
-## S2c-1：现有电离统计诊断与修正方案（窄授权，实现待审）
+## S2c-1：现有电离统计诊断与修正方案（PASS）
 
+- `722d97d42083ac5233856c38dad36b939e6e67d5` 已获独立 Kimi **PASS**，计数问题关闭；
+  独立复跑、50+111 回归和 CSV hash 均通过，证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2c1-countfix-722d97d-20261118/evidence/review-summary.json`。
 - 独立 Kimi 审阅 `c2c294ae9575c76a33931be4c1b1f7ddc801c78a` 为 **NEEDS_FIX**，
   唯一必须修正项是 MC 调用数多记；证据为
   `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2c1-c2c294a-20261118/evidence/review-summary.json`。
-  本次仅更正计数，修正后仍待独立复审，S2c-1 未通过；物理诊断、解析矩和 multinomial 候选不因此改判。
+  当时仅更正计数；随后 `722d97d42083ac5233856c38dad36b939e6e67d5` 复审 PASS，问题关闭；物理诊断、解析矩和 multinomial 候选不因此改判。
 - 起点：`766931c03c55a9ac3cc9d399d7c7637711a7eb3f`，实施前分支干净。
   本步只新增可复用诊断、聚合表、报告及本记录；生产 IonizationModel 抽样算法未改，
   不运行 Geant4 事件，不安装、不做输运，不推进 S2c-2/几何/发生器。
@@ -285,6 +289,33 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - 证据根：`/home/wuwenjie/Data/gasTPC-energy-resolution/s2c1-ionization-moments-20261118-ioXNaZ/`，
   含诊断二进制、日志、CSV、runtime 和 `validation.json`。诊断输出不是物理生产结果；
   S2c-1 提交后立即停待独立 Kimi 审阅，S1 数值、安装授权和实机输入仍 OPEN。
+
+## S2c-2：事件级总整数电离与条件 multinomial 分配（实现待审）
+
+- 起点：`722d97d42083ac5233856c38dad36b939e6e67d5`，实施前分支干净；
+  S2c-1 已 PASS，Magboltz d489497 仍在独立审阅，未修改其报告或启动 12 点。
+  本步不改几何/密度/发生器/扩散/ENC/输运，不安装、不运行 Geant4 事件。
+- `SteppingAction` 只记录沉积和 drift distance；`EventAction` 末尾调用一次
+  `IonizationModel::ComputeEventElectrons`，按事件总 Eion 生成整数 N，再以 Eion 权重
+  条件 multinomial 分配并回填 surviving。旧 `ComputeElectrons` 仅保留 legacy 诊断，
+  生产不再逐 step 调 Fano；后处理不二次抽样。`TPCHit` 仅新增内部 drift 字段，
+  primary/surviving 完整输出 schema 留 S2d。
+- 正总量沿用一次 Gaussian-round/clamp，声明并强制 `mean>=1000、F*mean>=100、mean>=100*F`
+  的精度域，域外明确拒绝；零 Eion/零权重返回零，F=0 非整数均值拒绝。
+  域内容差为均值相对 1e-6、方差 0.1% 加最多 6 个 MC 标准误，非严格等矩承诺。
+  局部目标为 `mu*p`、`mu*p+(F-1)*mu*p^2` 和 `(F-1)*mu*p_i*p_j`，固定 N 严格守恒。
+  其它气体 attachment 在事件分配后按段一次二项存活，Ar/Xe primary=surviving。
+- 当前 `GetTotalEnergyDeposit` 仅作 NIEL 分离前接口输入，不是 Eprimary，也不宣称完成
+  `Edep_total-NIEL`；S2d 必须替换/核验 Eion 并补有效配置和 primary/surviving manifest。
+- [聚焦测试](../../tests/test_event_ionization.cc) 420086 项检查、约 2.17 s：
+  Ar 总量 mean=2000.0056、Var=322.0472（目标 2000/320）；Xe=1999.9341/297.9052（目标 300）。
+  1/2/4/16/64 段总矩在 MC 误差和声明容差内一致；局部方差 334.5635/448.5989/584.8679
+  对目标 332.8/448.8/580，协方差 −99.2477/−171.4957/−252.2482 对目标
+  −100.8/−168/−252。固定权重合并分布、零值/非法输入、F=0、attachment、seed replay 和
+  G4 隔离均通过。既有 50+111 回归及 Geant4 parallel=2 构建通过，无事件运行。
+- [报告](../../studies/energy_resolution/diagnostics/s2c2-event-ionization.md)及三份聚合 CSV、
+  metadata 入 Git；原始输出在 `/home/wuwenjie/Data/gasTPC-energy-resolution/s2c2-event-ionization-GVx6r9/`。
+  实现后仍待独立 Kimi 审阅，未宣称 S2c-2 通过；完成后立即停下，不推进 S2d。
 
 ## S1-toolchain-1：Magboltz 工具验证与代表点（窄授权，实现待审）
 
@@ -320,17 +351,17 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - 原预算仍是最多 4 个单 CPU、约 2 h/8 CPU·h；本轮实际代表点与复跑总计见索引。
   12 点不能据此自动启动：NMAX=10 的 Ar CT/CL 误差约 3%，Xe 低场约 19–26%，
   需独立审阅决定提高 NMAX/重复样本和预算，先按 12 点清单分批，不宣称完整气体表。
-  本提交后立即停待独立 Kimi 审阅；S2c-1 审阅状态保持独立 pending。
+  本提交后立即停待独立 Kimi 审阅；S2c-1 后续复审已 PASS，Magboltz 仍独立待审。
 
 ## 已知问题、首个未验证 gate 与接续
 
-- **当前实施出口：S1-toolchain-1 与 S2c-1 各自独立审阅；整体 S1 仍未闭合。**
+- **当前实施出口：S2c-2 与 S1-toolchain-1 各自独立审阅；S2c-1 已 PASS，整体 S1 仍未闭合。**
   S1 若有缺失参考/依赖，须完成独立可做部分，以 BLOCKED/部分完成返回，
   不能将缺失值写成 0 或声称完整通过；已审合同允许不消费缺项的 S2a/S2b，
   不代表其它 S2 或物理运行自动获准。
 - PLAN §2–3 的 W/F 默认值及配置生效已在 S2a PASS；电离随机流已在 S2b PASS；
   其余风险未在此步修复：阴阳极/读出坐标冲突，P/T/rho 不一致，
-  逐 step 取整/截断保矩（S2c-1 已量化，修正未实现），NIEL 能量口径，
+  逐 step 取整/截断保矩（S2c-1 已量化，S2c-2 已实现待审），NIEL 能量口径，
   多初级输出不足、旧扩散及另起 W/F 抽样的后处理入口不可直接复用，
   场力影响沉积复用。
 - 12 点输运参考数值、实际小装置横向边界/掩码、发生器参考近似、
@@ -349,5 +380,5 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   S1 接续时再次只读核查：实施分支仍为该 commit，审阅 worktree 为同 commit
   的 detached HEAD，两者均干净。
 - 协调决定：放行 S1；不改科学范围，不新增复合、真实电子学或 DECAY0 前置 gate。
-  当前 owner：Kimi 3.1 Pro 实施会话，完成 S1-toolchain-1 后返回协调转交独立审阅。
-  S1 verdict：部分完成（合同 PASS，数值/输入 OPEN）；S2a/S2b PASS，S2c-1 仍待审，S1-toolchain-1 待审。
+  当前 owner：Kimi 3.1 Pro 实施会话，完成 S2c-2 后返回协调转交独立审阅。
+  S1 verdict：部分完成（合同 PASS，数值/输入 OPEN）；S2a/S2b/S2c-1 PASS，S2c-2 与 S1-toolchain-1 待审。

@@ -9,7 +9,16 @@
 #include "GasProperties.hh"
 
 #include <cstdint>
+#include <vector>
 #include <random>
+
+/// Event-level integer allocation. primary is before attachment; surviving is after.
+struct EventIonization {
+    std::vector<long long> primary;
+    std::vector<long long> surviving;
+    long long totalPrimary = 0;
+    long long totalSurviving = 0;
+};
 
 class IonizationModel {
 public:
@@ -24,7 +33,23 @@ public:
 
     /// Returns the number of surviving electrons after ionization fluctuations
     /// and electron attachment over @p driftDistance_cm.
+    /// Legacy per-step Gaussian/round/clamp diagnostic API; not used by production.
     int ComputeElectrons(double energyDeposit_eV, double driftDistance_cm) const;
+
+    /// The declared event-Gaussian precision domain: mean >= 1000, F*mean >= 100,
+    /// and mean >= 100*F (mu/sigma >= 10). Outside it no precision claim is made.
+    static bool EventGaussianDomain(double mean, double fano);
+
+    /// Generate one event total integer N, then conditionally allocate it with
+    /// multinomial weights eion_eV/sum(eion_eV). Exactly one event-level Fano
+    /// draw is made; attachment, when enabled, is applied once per segment.
+    /// Positive totals outside EventGaussianDomain are rejected rather than
+    /// silently presenting low-mean rounded Gaussian values as moment-preserving.
+    /// F=0 requires an exactly integer mean; zero total Eion returns zero counts.
+    /// Throws for mismatched/negative/non-finite inputs or out-of-range counts.
+    EventIonization ComputeEventElectrons(
+        const std::vector<double>& eion_eV,
+        const std::vector<double>& driftDistance_cm) const;
 
 private:
     GasProperties fGas;
