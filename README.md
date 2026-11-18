@@ -174,18 +174,35 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Iinclude \
 | SF6  | 34.0        | 0.57 | 0.05              | 0.1             |
 | SeF6 | 33.0        | 0.55 | 0.03              | 0.2             |
 
+
+### Nominal ideal EOS and anode drift coordinate
+
+For Ar/Xe, the built-in material uses absolute pressure, T=293.15 K and the
+nominal Z=1 ideal EOS (`rho=P*M/(Z*R*T)`), not STP density scaled by pressure.
+The adopted molar masses are 39.948/131.293 g/mol. This is not a real-gas EOS
+validation. The same material is assigned to a GDML `DriftRegion`.
+
+For the built-in cylinder, the gas-side surfaces are
+`z_c=-L/2+cathode_thickness` and `z_a=+L/2-anode_thickness`;
+`L_active=L-anode_thickness-cathode_thickness` and `drift_cm=z_a-z_hit_cm`.
+Hits must satisfy `0<=drift_cm<=L_active`; invalid coordinates fail rather than
+being clamped. GDML requires explicit world-Z `cathode_active_z_cm` and
+`anode_active_z_cm`; missing or invalid values are rejected instead of using
+unrelated cylindrical defaults. Legacy studies that used -Z as the readout
+plane have not been migrated or revalidated.
+
 ## Output
 
 With ROOT: `output.root` containing a `tpc` TTree with per-hit branches
 `eventID`, `nHits`, `posX/Y/Z` (mm), `edep` (keV), `time` (ns),
-`trackID`, `pdg`, `nElectrons` (surviving). New per-hit `niel` and `eion`
+`trackID`, `pdg`, `nElectrons` (surviving), and `drift_cm`. New per-hit `niel` and `eion`
 (keV) and `nPrimaryElectrons` are appended; event totals are available as
 `edepTotal_keV`, `nielTotal_keV`, `eionTotal_keV`, `nPrimaryElectronsTotal`,
 `nSurvivingElectronsTotal`. Existing branches are not redefined.
 
 Without ROOT: `output_summary.csv` with aggregate run statistics.
 The step CSV preserves its old prefix `eventID,trackID,pdg,x_mm,y_mm,z_mm,edep_keV,n_e,creator`
-and appends `niel_keV,eion_keV,n_e_primary`; `n_e` remains surviving.
+and appends `niel_keV,eion_keV,n_e_primary,drift_cm`; `n_e` remains surviving.
 The event CSV preserves its old prefix and appends
 `niel_total_keV,eion_total_keV,n_e_primary_total,n_e_surviving_total`.
 `edep_keV`/`edep_total_keV` remain total deposits; NIEL is a subcomponent,

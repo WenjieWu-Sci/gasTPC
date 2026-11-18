@@ -1,15 +1,15 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-18 12:20 +08:00 · 状态：**PAUSED（用户明确要求暂时断开连接，暂停开发）**。
+更新：2026-11-18 · 状态：IN-PROGRESS（用户已恢复；S2e-1 实现待独立审阅；S2c/S2d PASS）。
 
-## 安全暂停记录（当前唯一活动状态）
+## 安全暂停与恢复记录
 
 - 用户于 2026-11-18 12:20 +08:00 明确要求“暂时断开连接，暂停开发”。
   立即停止 S2e-1 和一切新任务；不启动模拟/测试长作业、安装、输运点或有场长程事件。
 - 父 revision：`9cb5d05b612768407bf0b7ba3b8136e4bbec0975`。
   当前协调、实施、独立审阅均为 Kimi 3.1 Pro；审阅会话
   `ses_e15488ca7ffeEgQOHuj7A0JVGM` 已 idle。
-- **WIP SHA：本暂停提交（完整 SHA 以提交后的 HEAD 和回执为准）**。
+- **WIP SHA：`e70aa039e1dfe47d2e3ecb98e08f4132274dad96`（历史暂停点，未验收）**。
   提交信息为 `wip: pause ideal EOS and anode drift work`；这是未验收暂停点，
   不宣称 S2e-1 完成或通过，也不 amend/push。
 - 已保留 WIP：理想 EOS/漂移几何辅助文件、DetectorConstruction 的 EOS/内侧面接入、
@@ -352,8 +352,14 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   metadata 入 Git；原始输出在 `/home/wuwenjie/Data/gasTPC-energy-resolution/s2c2-event-ionization-GVx6r9/`。
   实现后仍待独立 Kimi 审阅，未宣称 S2c-2 通过；完成后立即停下，不推进 S2d。
 
-## S2d-1：NIEL/Eion 能量口径与 primary/surviving 输出（实现待审）
+## S2d-1：NIEL/Eion 能量口径与 primary/surviving 输出（PASS）
 
+- `9cb5d05b612768407bf0b7ba3b8136e4bbec0975` 已获独立 Kimi **PASS**；
+  本机 G4Step.hh、CSV、50+111、420086 及构建通过，证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2d1-9cb5d05-20261118/evidence/review-summary.json`。
+  另有独立无场长程 alpha 1 事件/2059 step/3 纯 NIEL 读回通过。
+  有场长程事件 15 s 超过 569 万步且低能次级 e- 反复 eIoni，无场约 0.43 s 完成；
+  这是后续场力/轨迹复用 gate，不得静默丢弃或重跑掩盖。
 - 起点：`f93e20fb419f24b45cda1e3ea9d8519a6ea82b27`，实施前分支干净；
   S2c-2 已 PASS。仅本步能量字段、primary/surviving 输出和读回验证，不改几何/P-T-rho、
   发生器、输运、ENC、完整 manifest 或坐标改造，不启动 12 点。
@@ -378,6 +384,35 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   生产 NIEL 检查不容差。attachment 仍只在事件分配后按段一次，primary>=surviving。
   完整 manifest、阳极活性面漂移距离、P/T/rho、全部 primary 运动学和 ROOT 实机读回仍 OPEN。
   本实现待独立 Kimi 审阅，未宣称 S2d-1 通过；完成后立即停下，不推进后续阶段。
+
+## S2e-1：理想 EOS 密度与阳极活性面漂移距离（实现待独立审阅）
+
+- 用户已明确“现在继续”解除暂停。历史 WIP 为 `e70aa039e1dfe47d2e3ecb98e08f4132274dad96`，
+  其父为 `9cb5d05b612768407bf0b7ba3b8136e4bbec0975`；最终审阅应覆盖整个 WIP+修正，
+  不把暂停 commit 单独当 PASS。S2c/S2d 既有 PASS 与有场轨迹 gate 保持。
+- WIP 问题根因：GDML fixture 写成单行紧凑 JSON，而 ConfigManager 只支持一行一键，
+  导致未读入 GDML 模式；此次仅改 fixture 为逐行格式，保留全部拒绝断言。
+  新增 DriftGeometry.cc 还需按原项目方式重新 CMake configure 才纳入 glob。
+  另将 GDML DriftRegion 材料显式设为同一 EOS，避免 built-in/GDML 密度口径分叉。
+- Ar/Xe 采用 Z=1 理想 EOS、绝对 P、T=293.15 K：rho(1/10 bar) 分别为
+  Ar 0.00163896982407/0.0163896982407、Xe 0.0053866342523/0.053866342523 g/cm3，
+  与已审 reference 一致（比较容差 5e-12，仅末位舍入）；不声称真实 EOS 验证。
+- built-in 内表面为 `z_c=-L/2+t_c`、`z_a=+L/2-t_a`，`L_active=L-t_a-t_c`，
+  `drift_cm=z_a-z_hit_cm`，严格要求 `0<=drift<=L_active`，越界/非有限值拒绝。
+  默认 20 cm/两厚度 0.1 cm 时 z_c=-9.9、z_a=+9.9、L_active=19.8 cm。
+  GDML 强制显式 `cathode_active_z_cm/anode_active_z_cm`，缺键/反序/非法数值拒绝，
+  不复用不相关圆柱默认几何；其材料也显式设为同一 EOS。
+- 每 hit CSV/ROOT 追加 `drift_cm`，旧 edep/NIEL/Eion/primary/surviving 列保持兼容；
+  旧研究以 −Z 为读出面未迁移，不声称兼容验证。
+- 聚焦验证：35 项 EOS/几何/GDML 检查通过；50+111、420086 项回归及 G4 parallel=2 构建通过。
+  1 个无场 100 keV alpha 事件/11 step 完成，drift 范围 9.79197–9.9 cm，
+  `tests/check_energy_schema.py --active-length-cm 19.8` 读回通过，primary=surviving。
+  请求/完成=1/1，未运行有场长程事件或生产。
+- [S2e-1 报告](../../studies/energy_resolution/diagnostics/s2e1-drift-eos.md)；证据：
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/s2e1-drift-eos-9sdEDj/`。
+  完整 manifest、真实 EOS 适用性、GDML/ROOT 实机读回仍 OPEN；本实现待独立 Kimi 审阅。
+- 后续顺序不变：先修复 Magboltz manifest 存在/RUN_COMPLETE/returncode=0/stdout SHA256
+  及缺失/INCOMPLETE 反例；复审后才评估两个 NMAX=100 点，全 12 点暂不批准。
 
 ## S1-toolchain-1：Magboltz 工具验证与代表点（窄授权，实现待审）
 

@@ -219,6 +219,15 @@ G4VPhysicalVolume* DetectorConstruction::ConstructFromGDML() {
         throw std::runtime_error(
             "[DetectorConstruction] GDML: no world volume in " + fGDMLFile);
 
+    fDriftLogical = G4LogicalVolumeStore::GetInstance()->GetVolume("DriftRegion", false);
+    if (!fDriftLogical)
+        throw std::runtime_error(
+            "[DetectorConstruction] GDML: DriftRegion logical volume not found");
+    DefineGasMaterial(fGasName);
+    auto* gas = GetGasMaterial(fGasName);
+    fDriftLogical->SetMaterial(gas);
+    G4cout << "[DetectorConstruction] GDML DriftRegion material=" << gas->GetName()
+           << " density=" << gas->GetDensity() / (g / cm3) << " g/cm3" << G4endl;
     return worldPhys;
 #else
     throw std::runtime_error(

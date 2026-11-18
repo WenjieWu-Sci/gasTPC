@@ -72,44 +72,44 @@ int main(int argc, char** argv) {
         Near(small.anodeZ_cm, 6.4, 1e-15, "13 cm anode surface");
 
         const auto missing = dir / "gdml-missing.json";
-        std::ofstream(missing) << "{\"geometry_mode\": \"gdml\"}\n";
+        std::ofstream(missing) << "{\n\"geometry_mode\": \"gdml\"\n}\n";
         ConfigManager cfg;
         cfg.LoadFile(missing.string());
         Reject([&] { DriftGeometryFromConfig(cfg); }, "requires explicit");
         const auto valid = dir / "gdml-valid.json";
-        std::ofstream(valid) << "{\"geometry_mode\": \"gdml\",\n"
+        std::ofstream(valid) << "{\n\"geometry_mode\": \"gdml\",\n"
                                 "\"cathode_active_z_cm\": -9.9,\n"
-                                "\"anode_active_z_cm\": 9.9}\n";
+                                "\"anode_active_z_cm\": 9.9\n}\n";
         ConfigManager good;
         good.LoadFile(valid.string());
         const auto gdml = DriftGeometryFromConfig(good);
         Near(gdml.activeLength_cm, 19.8, 1e-15, "GDML explicit active L");
         Near(DriftDistanceToAnode(0.0, gdml), 9.9, 1e-15, "GDML center drift");
         const auto reversed = dir / "gdml-reversed.json";
-        std::ofstream(reversed) << "{\"geometry_mode\": \"gdml\",\n"
+        std::ofstream(reversed) << "{\n\"geometry_mode\": \"gdml\",\n"
                                    "\"cathode_active_z_cm\": 9.9,\n"
-                                   "\"anode_active_z_cm\": -9.9}\n";
+                                   "\"anode_active_z_cm\": -9.9\n}\n";
         ConfigManager bad;
         bad.LoadFile(reversed.string());
         Reject([&] { DriftGeometryFromConfig(bad); }, "anode_active_z");
         const auto malformed = dir / "gdml-malformed.json";
-        std::ofstream(malformed) << "{\"geometry_mode\": \"gdml\",\n"
+        std::ofstream(malformed) << "{\n\"geometry_mode\": \"gdml\",\n"
                                     "\"cathode_active_z_cm\": -9.9,\n"
-                                    "\"anode_active_z_cm\": \"oops\"}\n";
+                                    "\"anode_active_z_cm\": \"oops\"\n}\n";
         ConfigManager badNumber;
         badNumber.LoadFile(malformed.string());
         Reject([&] { DriftGeometryFromConfig(badNumber); }, "invalid numeric");
         const auto unsupported = dir / "unsupported.json";
-        std::ofstream(unsupported) << "{\"geometry_mode\": \"other\"}\n";
+        std::ofstream(unsupported) << "{\n\"geometry_mode\": \"other\"\n}\n";
         ConfigManager other;
         other.LoadFile(unsupported.string());
         Reject([&] { DriftGeometryFromConfig(other); }, "unsupported");
         const auto builtIn = dir / "builtin.json";
-        std::ofstream(builtIn) << "{\"geometry_mode\": \"builtin\",\n"
+        std::ofstream(builtIn) << "{\n\"geometry_mode\": \"builtin\",\n"
                                   "\"tpc_length_cm\": 20.0,\n"
                                   "\"anode_thickness_cm\": 0.1,\n"
                                   "\"cathode_thickness_cm\": 0.1,\n"
-                                  "\"anode_active_z_cm\": 999.0}\n";
+                                  "\"anode_active_z_cm\": 999.0\n}\n";
         ConfigManager builtinCfg;
         builtinCfg.LoadFile(builtIn.string());
         Near(DriftGeometryFromConfig(builtinCfg).anodeZ_cm, 9.9, 1e-15,
