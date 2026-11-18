@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-18 · 状态：IN-PROGRESS（S1 数值项 OPEN；S2a/S2b PASS；S2c-1 诊断待独立审阅）。
+更新：2026-11-18 · 状态：IN-PROGRESS（S1-toolchain-1 待审；S2c-1 仍待独立审阅；其余数值/几何 OPEN）。
 
 ## 任务约定与权威
 
@@ -15,6 +15,8 @@
   合同子交付通过后，协调按依赖拆分另行放行 **S2a：仅气体电离参数的有效配置**，
   不消费未知输运/实机几何；S2a PASS 后增放 **S2b：可复现的电离随机流**，
   S2b PASS 后仅增放 **S2c-1：现有电离统计诊断与修正方案**。
+  用户另行明确授权 **S1-toolchain-1：Magboltz 工具验证与 Ar/Xe 代表点准备/试算**；
+  该输运工具任务与 S2c-1 固定提交审阅并行，不改变 S2c-1 或启动 S2c-2。
   整体 S1 不因此 PASS。其余 S2/S3、Geant4 pilot
   及正式生产仍未放行，总体运行授权不替代子步骤 gate。
 - PLAN 中“当时未执行/不是运行授权”是其建立时的历史事实，原文保持不变。
@@ -90,7 +92,7 @@
 
 ## 有界阶段与出口
 
-S0 已 PASS；S1 合同已 PASS、数值/工具/实机输入仍 OPEN；S2a/S2b PASS、S2c-1 诊断待审，
+S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入仍 OPEN；S2a/S2b PASS、S2c-1 待审，
 其余 S2 与 S3–S7 未开始。每个子步骤出口仍须独立审阅及协调放行。
 
 | 阶段 | 有界交付 | 待验证出口 |
@@ -280,9 +282,45 @@ S0 已 PASS；S1 合同已 PASS、数值/工具/实机输入仍 OPEN；S2a/S2b P
   含诊断二进制、日志、CSV、runtime 和 `validation.json`。诊断输出不是物理生产结果；
   S2c-1 提交后立即停待独立 Kimi 审阅，S1 数值、安装授权和实机输入仍 OPEN。
 
+## S1-toolchain-1：Magboltz 工具验证与代表点（窄授权，实现待审）
+
+- 起点：`c2c294ae9575c76a33931be4c1b1f7ddc801c78a`，实施前分支干净；
+  S2c-1 固定提交未改，未开始 S2c-2。用户授权的四包安装/官方下载/构建由协调已完成，
+  本任务未重复安装、下载或覆盖；没有 sudo 密码或额外依赖操作。
+- 工具身份已核验：官方索引 11.21、源 URL `https://magboltz.web.cern.ch/magboltz-11.21.f`，
+  源 SHA256 `efa3244aa7c033872864997ee005b50d3732a59080e3957d13be9bf6d9569cbc`，
+  102980 行/4480806 bytes；二进制 SHA256
+  `4ab883f7cdd44acb032495f56ed274f33c4031ef68a816cb20931efad2f5117a`。
+  头部仍写 11.20 的差异已记录。gfortran-13 13.3.0 和四包 dpkg 状态、hello、
+  `gfortran-13 -O2 -std=legacy` 构建记录保存在证据目录。
+- [准备/运行脚本](../../studies/energy_resolution/tools/magboltz_representative.py)
+  使用实际五字段自由格式和完整终止卡；[独立抽提器](../../studies/energy_resolution/tools/extract_magboltz.py)
+  重算 vd/D/CT/CL、误差和源内/批准 EOS 数密度。报告及紧凑结果索引：
+  [代表点报告](../../studies/energy_resolution/diagnostics/magboltz-s1-toolchain-1.md)、
+  [结果索引](../../studies/energy_resolution/diagnostics/magboltz-representative-results.json)。
+- 两点均为纯气 100%、293.15 K/20°C、Z=1、B=0、ITHRM=1、NMAX=10=4×10⁸ real collisions。
+  Ar 1 bar/200 V/cm 输入 750.061682704170 Torr，Xe 10 bar/75 V/cm 输入
+  7500.616827041697 Torr；派生 E/P、E/N、来源和完整输入保存在 `conditions.json`。
+- Ar 自动 EFINAL=8 eV 完成：323.296 s，vd=0.2797 cm/us，CT=1.822082791、
+  CL=0.729480349 mm/sqrt(cm)，CT/CL 独立误差 3.2190%/2.6669%，末 bin=0；
+  原始输出、输入、manifest、stderr 和抽提 JSON 均保存。
+- Xe 自动范围先在 0.71 eV 处触发 `WARNING ENERGY OUT OF RANGE`，24.592 s 后 INCOMPLETE，
+  返回码虽为 0 但没有输运输出，未消费。仅将 EFINAL 显式改为 8 eV，在新目录完成：
+  458.004 s，vd=0.01906 cm/us，CT=1.001258390、CL=1.218086849 mm/sqrt(cm)，
+  误差 18.8466%/25.7298%，末 bin=0；大统计误差不满足精确气体表要求。
+- Xe 同二进制/输入复跑 457.976 s，stdout 与首次修正运行逐字节一致，SHA256 均为 `39e81e88c9b0877b4533eba2dfa82263a4b629add191daf372e7e8b19ccea0ba`；复跑目录为 `/home/wuwenjie/Data/gasTPC-energy-resolution/s1-magboltz-11.21-Xe-efinal8-repeat-AgzkUs/`。四次作业累计墙钟 1263.868 s，抽提值一致；复现声明不扩展为跨平台保证。
+- 证据根：`/home/wuwenjie/Data/gasTPC-energy-resolution/s1-magboltz-11.21-XufDHK/`、
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/s1-magboltz-11.21-Xe-efinal8-k5QQ3f/`，
+  以及复跑目录（见结果索引）。原始输出/日志/输入/time/hash 保留在 Data，Git 仅含脚本、
+  报告和紧凑索引；没有把数值写回 `transport.json` 或分辨率模型。
+- 原预算仍是最多 4 个单 CPU、约 2 h/8 CPU·h；本轮实际代表点与复跑总计见索引。
+  12 点不能据此自动启动：NMAX=10 的 Ar CT/CL 误差约 3%，Xe 低场约 19–26%，
+  需独立审阅决定提高 NMAX/重复样本和预算，先按 12 点清单分批，不宣称完整气体表。
+  本提交后立即停待独立 Kimi 审阅；S2c-1 审阅状态保持独立 pending。
+
 ## 已知问题、首个未验证 gate 与接续
 
-- **当前实施出口：S2c-1 独立审阅与协调后续放行；整体 S1 仍未闭合。**
+- **当前实施出口：S1-toolchain-1 与 S2c-1 各自独立审阅；整体 S1 仍未闭合。**
   S1 若有缺失参考/依赖，须完成独立可做部分，以 BLOCKED/部分完成返回，
   不能将缺失值写成 0 或声称完整通过；已审合同允许不消费缺项的 S2a/S2b，
   不代表其它 S2 或物理运行自动获准。
@@ -307,5 +345,5 @@ S0 已 PASS；S1 合同已 PASS、数值/工具/实机输入仍 OPEN；S2a/S2b P
   S1 接续时再次只读核查：实施分支仍为该 commit，审阅 worktree 为同 commit
   的 detached HEAD，两者均干净。
 - 协调决定：放行 S1；不改科学范围，不新增复合、真实电子学或 DECAY0 前置 gate。
-  当前 owner：Kimi 3.1 Pro 实施会话，完成窄授权 S2c-1 后返回协调转交独立审阅。
-  S1 verdict：部分完成（合同 PASS，数值/输入 OPEN）；S2a/S2b PASS，仅增放 S2c-1，其余未放行。
+  当前 owner：Kimi 3.1 Pro 实施会话，完成 S1-toolchain-1 后返回协调转交独立审阅。
+  S1 verdict：部分完成（合同 PASS，数值/输入 OPEN）；S2a/S2b PASS，S2c-1 仍待审，S1-toolchain-1 待审。
