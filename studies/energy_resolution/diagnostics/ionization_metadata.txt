@@ -14,4 +14,4 @@ step_cases=28
 f0_cases=8
 split_rows=112
 mc_step_draws=560000
-mc_event_step_draws=8320000
+mc_event_step_draws=4160000

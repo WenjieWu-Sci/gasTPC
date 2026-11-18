@@ -343,7 +343,7 @@ int main(int argc, char** argv) {
              << "f0_cases=" << (gases.size() * f0Means.size()) << "\n"
              << "split_rows=" << (gases.size() * energies.size() * segments.size()) << "\n"
              << "mc_step_draws=" << (gases.size() * stepMeans.size() * kMcPerStep) << "\n"
-             << "mc_event_step_draws=" << (gases.size() * 2 * 2 * kMcEvents * (16 + 1024)) << "\n";
+             << "mc_event_step_draws=" << (gases.size() * 2 * kMcEvents * (16 + 1024)) << "\n";
         std::cout << "DIAGNOSTIC_OK: analytic bins/self-checks and current-model MC outputs written to "
                   << outDir << "\n"
                   << "Physical target status is recorded per row; TARGET_MISMATCH is not hidden.\n";
