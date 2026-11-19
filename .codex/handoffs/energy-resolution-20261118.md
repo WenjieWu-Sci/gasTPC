@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1/NMAX=100/S3-1/S3-2 PASS；S4-1 实现待独立审阅）。
+更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1/NMAX=100/S3-1/S3-2/S4-1 PASS；S4-2a 实现待独立审阅）。
 
 ## 安全暂停与恢复记录
 
@@ -439,8 +439,29 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - 后续顺序不变：先修复 Magboltz manifest 存在/RUN_COMPLETE/returncode=0/stdout SHA256
   及缺失/INCOMPLETE 反例；复审后才评估两个 NMAX=100 点，全 12 点暂不批准。
 
-## S4-1：离线参数化扩散与 ENC 核心响应（合成矩形单元，实现待独立审阅）
+## S4-2a：真实 98 位置档案、理想大面与凸多边形积分（实现待独立审阅）
 
+- 起点：`94ba912035d97c66f8ce812d338bf558112012a0`，实施前工作树干净。
+  S4-1 已获独立 Kimi **PASS** 并由协调接受；证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s4-1-94ba912-20261119/evidence/review-summary.json`。
+- 新增显式布局/mask 配置、98 CSV 读取、理想 12 mm 正六边形、1200 mm 内接 4096 边形裁切、
+  凸多边形 QUADPACK 高斯积分及机器 schema。role 不推导 readable；mask 必需且带名称/hash。
+  不消费 12 点，不跑新 Geant4 事件/生产/峰宽外推，不开始 response 事件集成。
+- 56 项检查通过：矩形最大误差 3.33e-16、六边形旋转 2.22e-16、最细网格差 3.17e-8、
+  100 万 MC 为 0.437SE，8σ 远尾和容差收敛通过。98 全对 4753、大面相邻 27462 对无重叠。
+- 98 为 49 sensitive+49 veto、98 cells，raw/nominal 最大差 0.000487552 mm；
+  大面为 9271 cells（420 个裁切边缘），面积覆盖闭合，圆面积缺收 3.921828e-7、
+  最大 sag 0.000176482 mm。512/1024/2048/4096 边缺收缩减比约 4。
+  两份完整布局在 Data，当前代码重放逐字节一致，Git 仅保留摘要/hash。
+- 证据：`/home/wuwenjie/Data/gasTPC-energy-resolution/s4-2a-layout-geometry-3UGFcE/`。
+  S4-1 109 项及既有 319932、16、35、50、111、420086、400155、75 项、CSV 读回和构建通过。
+  实机 readable mask、98 横向气体边界、真实 NvDEx-100 工程图仍 OPEN；实现待独立 Kimi 审阅。
+
+## S4-1：离线参数化扩散与 ENC 核心响应（合成矩形单元，PASS）
+
+- `94ba912035d97c66f8ce812d338bf558112012a0` 已获独立 Kimi **PASS**，协调接受；
+  矩形积分、multinomial、区域/损失/ENC/seed 与无二次 Fano 均通过。证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s4-1-94ba912-20261119/evidence/review-summary.json`。
 - 起点：`8079e71fe8f5365ec61eeefbbf364e60abf8f0b1`，实施前工作树干净。
   S3-2 已获独立 Kimi **PASS** 并由协调接受，SampleU 边界关闭；证据为
   `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s3-2-ufix-8079e71-20261119/evidence/review-summary.json`。
@@ -596,7 +617,7 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 
 ## 已知问题、首个未验证 gate 与接续
 
-- **当前实施出口：S4-1 独立审阅；S3-2 已 PASS，整体 S1 的真实输运/输入仍未闭合，S4-2/S5/生产未放行。**
+- **当前实施出口：S4-2a 独立审阅；S4-1 已 PASS，实机 mask/横向边界及真实输运仍 OPEN，事件集成/S5/峰宽外推/生产未放行。**
   S1 若有缺失参考/依赖，须完成独立可做部分，以 BLOCKED/部分完成返回，
   不能将缺失值写成 0 或声称完整通过；已审合同允许不消费缺项的 S2a/S2b，
   不代表其它 S2 或物理运行自动获准。

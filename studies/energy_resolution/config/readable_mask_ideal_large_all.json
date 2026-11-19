@@ -1,0 +1,10 @@
+{
+  "schema_version": "readable-mask-v1",
+  "mask_id": "ideal-test-large-all-readable-not-engineering",
+  "status": "IDEAL_TEST_NOT_VERIFIED_HARDWARE",
+  "synthetic": true,
+  "layout_config_sha256": "37f64134e62fb67b4c317bd081124766e0e4b66cea735052e000dc5580fed7ec",
+  "selection": {
+    "mode": "all"
+  }
+}

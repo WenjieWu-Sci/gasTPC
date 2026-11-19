@@ -1,0 +1,502 @@
+{
+  "schema": "s4-2a-layout-geometry-validation-v1",
+  "status": "PASS",
+  "stage_status": "PENDING_INDEPENDENT_KIMI_REVIEW",
+  "checks": 56,
+  "scope": "ideal layouts and convex integration only; no physical events, 12-point transport or extrapolation",
+  "integration": {
+    "method": "standard-normal vertical sections with SciPy QUADPACK adaptive Gauss-Kronrod",
+    "rectangle_max_abs_error": 3.3306690738754696e-16,
+    "rotation_max_abs_error": 2.220446049250313e-16,
+    "adaptive_refinement_abs_difference": 0.0,
+    "grid_counts": [
+      500,
+      1000,
+      2000
+    ],
+    "grid_probabilities": [
+      0.8061963627037395,
+      0.8061959823570817,
+      0.8061958872693241
+    ],
+    "finest_grid_abs_error": 3.1696016367099844e-08,
+    "mc_samples": 1000000,
+    "mc_probability": 0.806023,
+    "mc_standard_error": 0.00039541108162392206,
+    "mc_abs_standard_errors": 0.43715409441182634,
+    "eight_sigma_hex_probability": 8.960086631073115e-15,
+    "far_tail_refinement_relative_difference": 0.0
+  },
+  "layouts": {
+    "array98": {
+      "sha256": "ee3d19191ac9d546537e4b33e518a727002cada1030c3efe10430648bdbaeded",
+      "cell_area_sum_mm2": 12221.350498205999,
+      "cell_count": 98,
+      "ideal_test_readable_count": 98,
+      "lateral_gas_boundary": "OPEN; outside is plane minus cell union, not a verified gas boundary",
+      "max_raw_to_nominal_residual_mm": 0.00048755199057819474,
+      "nominal_hex_area_mm2": 124.70765814495915,
+      "nominal_sensitive_centroid_mm": [
+        -7.703588334133739e-17,
+        -1.3458621971986592e-15
+      ],
+      "overlap_pairs_checked": 4753,
+      "overlap_pairs_rejected": 0,
+      "pitch_mm": 12.0,
+      "raw_sensitive_centroid_mm": [
+        -4.0816326530684785e-05,
+        6.122448979566238e-05
+      ],
+      "role_counts": {
+        "sensitive": 49,
+        "veto": 49
+      },
+      "source_csv_sha256": "dbb3af3a6cd57e80116409f19af58326a25fa53da88a40d13f9b71c59852ad17"
+    },
+    "large": {
+      "sha256": "1d9f4237e673799594b0276533d8fa57b23616c119f1710bcfb6e831cace98a4",
+      "active_polygon_area_mm2": 1130972.911744008,
+      "boundary_rule": "inscribed-regular-polygon-clip",
+      "boundary_segments": 4096,
+      "cell_area_sum_mm2": 1130972.911744032,
+      "cell_count": 9271,
+      "coverage_fraction_of_active_polygon": 1.000000000000021,
+      "coverage_fraction_of_ideal_circle": 0.9999996078172032,
+      "coverage_residual_mm2": 2.3981556296348572e-08,
+      "diameter_mm": 1200.0,
+      "edge_cell_area_max_mm2": 124.70485382823972,
+      "edge_cell_area_min_mm2": 1.8688074137971853,
+      "edge_clipped_cell_count": 420,
+      "engineering_status": "ideal model only; not a verified NvDEx-100 engineering drawing",
+      "full_hex_cell_count": 8851,
+      "ideal_circle_area_mm2": 1130973.3552923256,
+      "ideal_test_readable_count": 9271,
+      "inscribed_polygon_area_deficit_fraction": 3.921828179748243e-07,
+      "maximum_radial_sag_mm": 0.00017648227071731526,
+      "nominal_hex_area_mm2": 124.70765814495915,
+      "overlap_pairs_checked": 27462,
+      "overlap_pairs_rejected": 0,
+      "pitch_mm": 12.0
+    },
+    "boundary_sensitivity": [
+      {
+        "cell_count": 9271,
+        "full_hex_cell_count": 8851,
+        "edge_clipped_cell_count": 420,
+        "ideal_test_readable_count": 9271,
+        "diameter_mm": 1200.0,
+        "pitch_mm": 12.0,
+        "boundary_segments": 512,
+        "boundary_rule": "inscribed-regular-polygon-clip",
+        "nominal_hex_area_mm2": 124.70765814495915,
+        "cell_area_sum_mm2": 1130944.9684119483,
+        "active_polygon_area_mm2": 1130944.9684119497,
+        "ideal_circle_area_mm2": 1130973.3552923256,
+        "coverage_residual_mm2": -1.3969838619232178e-09,
+        "coverage_fraction_of_active_polygon": 0.9999999999999988,
+        "coverage_fraction_of_ideal_circle": 0.99997490048705,
+        "inscribed_polygon_area_deficit_fraction": 2.5099512948802687e-05,
+        "maximum_radial_sag_mm": 0.011294830439283032,
+        "edge_cell_area_min_mm2": 1.8192682193548535,
+        "edge_cell_area_max_mm2": 124.70439146368881,
+        "overlap_pairs_checked": 27462,
+        "overlap_pairs_rejected": 0,
+        "engineering_status": "ideal model only; not a verified NvDEx-100 engineering drawing"
+      },
+      {
+        "cell_count": 9271,
+        "full_hex_cell_count": 8851,
+        "edge_clipped_cell_count": 420,
+        "ideal_test_readable_count": 9271,
+        "diameter_mm": 1200.0,
+        "pitch_mm": 12.0,
+        "boundary_segments": 1024,
+        "boundary_rule": "inscribed-regular-polygon-clip",
+        "nominal_hex_area_mm2": 124.70765814495915,
+        "cell_area_sum_mm2": 1130966.258532153,
+        "active_polygon_area_mm2": 1130966.2585321523,
+        "ideal_circle_area_mm2": 1130973.3552923256,
+        "coverage_residual_mm2": 6.984919309616089e-10,
+        "coverage_fraction_of_active_polygon": 1.0000000000000007,
+        "coverage_fraction_of_ideal_circle": 0.9999937250863254,
+        "inscribed_polygon_area_deficit_fraction": 6.274913675127123e-06,
+        "maximum_radial_sag_mm": 0.002823714254304832,
+        "edge_cell_area_min_mm2": 1.8579428773809923,
+        "edge_cell_area_max_mm2": 124.7046494246515,
+        "overlap_pairs_checked": 27462,
+        "overlap_pairs_rejected": 0,
+        "engineering_status": "ideal model only; not a verified NvDEx-100 engineering drawing"
+      },
+      {
+        "cell_count": 9271,
+        "full_hex_cell_count": 8851,
+        "edge_clipped_cell_count": 420,
+        "ideal_test_readable_count": 9271,
+        "diameter_mm": 1200.0,
+        "pitch_mm": 12.0,
+        "boundary_segments": 2048,
+        "boundary_rule": "inscribed-regular-polygon-clip",
+        "nominal_hex_area_mm2": 124.70765814495915,
+        "cell_area_sum_mm2": 1130971.5810997775,
+        "active_polygon_area_mm2": 1130971.5810997963,
+        "ideal_circle_area_mm2": 1130973.3552923256,
+        "coverage_residual_mm2": -1.885928213596344e-08,
+        "coverage_fraction_of_active_polygon": 0.9999999999999833,
+        "coverage_fraction_of_ideal_circle": 0.9999984312693665,
+        "inscribed_polygon_area_deficit_fraction": 1.5687306168289503e-06,
+        "maximum_radial_sag_mm": 0.0007059289788458045,
+        "edge_cell_area_min_mm2": 1.8668853027229488,
+        "edge_cell_area_max_mm2": 124.7048483271501,
+        "overlap_pairs_checked": 27462,
+        "overlap_pairs_rejected": 0,
+        "engineering_status": "ideal model only; not a verified NvDEx-100 engineering drawing"
+      },
+      {
+        "active_polygon_area_mm2": 1130972.911744008,
+        "boundary_rule": "inscribed-regular-polygon-clip",
+        "boundary_segments": 4096,
+        "cell_area_sum_mm2": 1130972.911744032,
+        "cell_count": 9271,
+        "coverage_fraction_of_active_polygon": 1.000000000000021,
+        "coverage_fraction_of_ideal_circle": 0.9999996078172032,
+        "coverage_residual_mm2": 2.3981556296348572e-08,
+        "diameter_mm": 1200.0,
+        "edge_cell_area_max_mm2": 124.70485382823972,
+        "edge_cell_area_min_mm2": 1.8688074137971853,
+        "edge_clipped_cell_count": 420,
+        "engineering_status": "ideal model only; not a verified NvDEx-100 engineering drawing",
+        "full_hex_cell_count": 8851,
+        "ideal_circle_area_mm2": 1130973.3552923256,
+        "ideal_test_readable_count": 9271,
+        "inscribed_polygon_area_deficit_fraction": 3.921828179748243e-07,
+        "maximum_radial_sag_mm": 0.00017648227071731526,
+        "nominal_hex_area_mm2": 124.70765814495915,
+        "overlap_pairs_checked": 27462,
+        "overlap_pairs_rejected": 0,
+        "pitch_mm": 12.0
+      }
+    ]
+  },
+  "environment": {
+    "python": "/home/wuwenjie/nvdex-tpc-readout-analysis/.venv/bin/python",
+    "python_version": "3.12.3",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "platform": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39"
+  },
+  "code_revision_at_test": "94ba912035d97c66f8ce812d338bf558112012a0",
+  "new_geant4_events": 0,
+  "real_transport_consumed": false,
+  "real_hardware_mask_or_lateral_boundary_claimed": false,
+  "metrics": [
+    {
+      "category": "integration",
+      "metric": "rectangle_max_abs_error",
+      "observed": 3.3306690738754696e-16,
+      "expected": 0.0,
+      "tolerance": 1e-11
+    },
+    {
+      "category": "integration",
+      "metric": "rotation_max_abs_error",
+      "observed": 2.220446049250313e-16,
+      "expected": 0.0,
+      "tolerance": 2e-11
+    },
+    {
+      "category": "integration",
+      "metric": "translation_abs_error",
+      "observed": 0.0,
+      "expected": 0.0,
+      "tolerance": 2e-11
+    },
+    {
+      "category": "integration",
+      "metric": "scaling_abs_error",
+      "observed": 0.0,
+      "expected": 0.0,
+      "tolerance": 2e-11
+    },
+    {
+      "category": "integration",
+      "metric": "adaptive_refinement_abs_difference",
+      "observed": 0.0,
+      "expected": 0.0,
+      "tolerance": 1e-07
+    },
+    {
+      "category": "integration",
+      "metric": "midpoint_grid_500",
+      "observed": 0.8061963627037395,
+      "expected": 0.8061958555733078,
+      "tolerance": null
+    },
+    {
+      "category": "integration",
+      "metric": "midpoint_grid_1000",
+      "observed": 0.8061959823570817,
+      "expected": 0.8061958555733078,
+      "tolerance": null
+    },
+    {
+      "category": "integration",
+      "metric": "midpoint_grid_2000",
+      "observed": 0.8061958872693241,
+      "expected": 0.8061958555733078,
+      "tolerance": null
+    },
+    {
+      "category": "integration",
+      "metric": "finest_grid_abs_error",
+      "observed": 3.1696016367099844e-08,
+      "expected": 0.0,
+      "tolerance": 5e-05
+    },
+    {
+      "category": "integration",
+      "metric": "mc_probability",
+      "observed": 0.806023,
+      "expected": 0.8061958555733078,
+      "tolerance": 0.0015816443264956882
+    },
+    {
+      "category": "integration",
+      "metric": "mc_abs_standard_errors",
+      "observed": 0.43715409441182634,
+      "expected": 0.0,
+      "tolerance": 4.0
+    },
+    {
+      "category": "integration",
+      "metric": "eight_sigma_hex_probability",
+      "observed": 8.960086631073115e-15,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "integration",
+      "metric": "far_tail_refinement_relative_difference",
+      "observed": 0.0,
+      "expected": 0.0,
+      "tolerance": 1e-06
+    },
+    {
+      "category": "integration",
+      "metric": "three_cell_outside",
+      "observed": 0.09730232899758495,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "integration",
+      "metric": "three_cell_error_estimate",
+      "observed": 1.0021957386223857e-14,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "layout98",
+      "metric": "central_diffuse_outside",
+      "observed": 0.0,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "large",
+      "metric": "coverage_residual_mm2",
+      "observed": 2.3283064365386963e-10,
+      "expected": 0.0,
+      "tolerance": 1e-06
+    },
+    {
+      "category": "large",
+      "metric": "coverage_fraction_of_circle",
+      "observed": 0.9999996078172032,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "boundary_sensitivity",
+      "metric": "segments_512_deficit",
+      "observed": 2.5099512948802687e-05,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "boundary_sensitivity",
+      "metric": "segments_512_cells",
+      "observed": 9271,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "boundary_sensitivity",
+      "metric": "segments_1024_deficit",
+      "observed": 6.274913675127123e-06,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "boundary_sensitivity",
+      "metric": "segments_1024_cells",
+      "observed": 9271,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "boundary_sensitivity",
+      "metric": "segments_2048_deficit",
+      "observed": 1.5687306168289503e-06,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "boundary_sensitivity",
+      "metric": "segments_2048_cells",
+      "observed": 9271,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "boundary_sensitivity",
+      "metric": "segments_4096_deficit",
+      "observed": 3.921828179748243e-07,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "boundary_sensitivity",
+      "metric": "segments_4096_cells",
+      "observed": 9271,
+      "expected": null,
+      "tolerance": null
+    },
+    {
+      "category": "boundary_sensitivity",
+      "metric": "deficit_refinement_ratios",
+      "observed": [
+        3.9999774097759517,
+        3.9999943953483257,
+        3.999998329681167
+      ],
+      "expected": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "tolerance": null
+    }
+  ],
+  "evidence_root": "/home/wuwenjie/Data/gasTPC-energy-resolution/s4-2a-layout-geometry-3UGFcE",
+  "artifacts": {
+    "array98": {
+      "schema_version": "layout-artifact-summary-v1",
+      "layout_file": "/home/wuwenjie/Data/gasTPC-energy-resolution/s4-2a-layout-geometry-3UGFcE/array98-layout.json",
+      "layout_sha256": "ee3d19191ac9d546537e4b33e518a727002cada1030c3efe10430648bdbaeded",
+      "layout_bytes": 51723,
+      "layout_type": "array98-ideal-hex",
+      "layout_id": "array98-ideal-12mm-hex-v1",
+      "layout_config_sha256": "723ebef2b811f5f3c4ed4b3a2e2c21339ca253ea563878f4eee1ea04f7045d20",
+      "readable_mask_sha256": "a4508cc3a52339ff6e5d360f1bbbbea68bccdacd91d482138808d30f15877afe",
+      "summary": {
+        "cell_count": 98,
+        "role_counts": {
+          "sensitive": 49,
+          "veto": 49
+        },
+        "ideal_test_readable_count": 98,
+        "pitch_mm": 12.0,
+        "nominal_hex_area_mm2": 124.70765814495915,
+        "cell_area_sum_mm2": 12221.350498205999,
+        "overlap_pairs_checked": 4753,
+        "overlap_pairs_rejected": 0,
+        "max_raw_to_nominal_residual_mm": 0.00048755199057819474,
+        "raw_sensitive_centroid_mm": [
+          -4.0816326530684785e-05,
+          6.122448979566238e-05
+        ],
+        "nominal_sensitive_centroid_mm": [
+          -7.703588334133739e-17,
+          -1.3458621971986592e-15
+        ],
+        "source_csv_sha256": "dbb3af3a6cd57e80116409f19af58326a25fa53da88a40d13f9b71c59852ad17",
+        "lateral_gas_boundary": "OPEN; outside is plane minus cell union, not a verified gas boundary"
+      }
+    },
+    "large": {
+      "schema_version": "layout-artifact-summary-v1",
+      "layout_file": "/home/wuwenjie/Data/gasTPC-energy-resolution/s4-2a-layout-geometry-3UGFcE/large-layout.json",
+      "layout_sha256": "1d9f4237e673799594b0276533d8fa57b23616c119f1710bcfb6e831cace98a4",
+      "layout_bytes": 3393073,
+      "layout_type": "large-1200mm-ideal-clipped-hex",
+      "layout_id": "large-1200mm-ideal-12mm-hex-inscribed4096-v1",
+      "layout_config_sha256": "37f64134e62fb67b4c317bd081124766e0e4b66cea735052e000dc5580fed7ec",
+      "readable_mask_sha256": "62ae3dfd2a425ec1c939de00580168213d3db81ffb44eff96fa51948a128d17e",
+      "summary": {
+        "cell_count": 9271,
+        "full_hex_cell_count": 8851,
+        "edge_clipped_cell_count": 420,
+        "ideal_test_readable_count": 9271,
+        "diameter_mm": 1200.0,
+        "pitch_mm": 12.0,
+        "boundary_segments": 4096,
+        "boundary_rule": "inscribed-regular-polygon-clip",
+        "nominal_hex_area_mm2": 124.70765814495915,
+        "cell_area_sum_mm2": 1130972.911744032,
+        "active_polygon_area_mm2": 1130972.911744008,
+        "ideal_circle_area_mm2": 1130973.3552923256,
+        "coverage_residual_mm2": 2.3981556296348572e-08,
+        "coverage_fraction_of_active_polygon": 1.000000000000021,
+        "coverage_fraction_of_ideal_circle": 0.9999996078172032,
+        "inscribed_polygon_area_deficit_fraction": 3.921828179748243e-07,
+        "maximum_radial_sag_mm": 0.00017648227071731526,
+        "edge_cell_area_min_mm2": 1.8688074137971853,
+        "edge_cell_area_max_mm2": 124.70485382823972,
+        "overlap_pairs_checked": 27462,
+        "overlap_pairs_rejected": 0,
+        "engineering_status": "ideal model only; not a verified NvDEx-100 engineering drawing"
+      }
+    },
+    "replay_byte_identical": true
+  },
+  "s4_1_accepted": {
+    "commit": "94ba912035d97c66f8ce812d338bf558112012a0",
+    "review": "/home/wuwenjie/Data/gasTPC-energy-resolution/review-s4-1-94ba912-20261119/evidence/review-summary.json"
+  },
+  "existing_regressions": {
+    "s4_1_synthetic_response": 109,
+    "double_beta_generator": 319932,
+    "double_beta_g4": 16,
+    "drift_eos": 35,
+    "gas_configuration": 50,
+    "ionization_seeds": 111,
+    "event_ionization": 420086,
+    "s3_1_direction": 400155,
+    "s3_1_g4": 75,
+    "current_s3_2_csv_schema": "PASS",
+    "geant4_build": "parallel=2 PASS; no warnings"
+  },
+  "source_sha256": {
+    "studies/energy_resolution/geometry.py": "f758f6fead0828aec202f3c23930d34f189af5c840fcc944d4134dd9413e3832",
+    "studies/energy_resolution/layout.py": "b7424b3645e23af60ad78aba7328e08ca902e98a5dca8b57c8f0ad471074f878",
+    "studies/energy_resolution/tools/make_layout.py": "85186119255a0619830e1a1c36ce35f149504c787ab8238dcd53accdabc55f74",
+    "tests/test_layout_geometry.py": "df3081fd2635a916fd2604d02759b729124ac5fcb4c879dc7084355ca74070dc",
+    "studies/energy_resolution/config/layout_98_ideal.json": "723ebef2b811f5f3c4ed4b3a2e2c21339ca253ea563878f4eee1ea04f7045d20",
+    "studies/energy_resolution/config/layout_large_ideal.json": "37f64134e62fb67b4c317bd081124766e0e4b66cea735052e000dc5580fed7ec",
+    "studies/energy_resolution/config/readable_mask_ideal_98_all.json": "a4508cc3a52339ff6e5d360f1bbbbea68bccdacd91d482138808d30f15877afe",
+    "studies/energy_resolution/config/readable_mask_ideal_large_all.json": "62ae3dfd2a425ec1c939de00580168213d3db81ffb44eff96fa51948a128d17e"
+  },
+  "validation_log_sha256": {
+    "s4-1-tests.log": "0c1f72ea8d61dd3922c0a522cc793f3cbc3c5e26c80ef6e0bd028d35f8a0b7bd",
+    "generator-tests.log": "2c562180016843b3c02783c9b53d256926e25fe48b19595efe94c2158f721640",
+    "g4-tests.log": "d4ba89f3f77c3f8af49a4ab4e847e05c9b4206755c981010a3acf26c82898947",
+    "drift-eos-tests.log": "762bc1c35a8a3653bef4a4a298cb8900fbc2ca86ce49086afa0cec2138b9fd5c",
+    "gas-tests.log": "07f8c049b18854372a905c00b25e7ded70b84e91ef540d25e9338ba599dd5b62",
+    "seed-tests.log": "c90c7043170c7fdc1103f0f74ca32232f728bd8e371a6763ab64d47bdb2202e4",
+    "event-tests.log": "396491ba75fa84594ff628f89805d929759e2a936a58d60b5aa16b0a426ac4e4",
+    "s3-1-direction-tests.log": "66a5faaef4119321a82656b2d4988523d5dc340b882af2c27c8ab52905487b5c",
+    "s3-1-g4-tests.log": "d82411eb68ae99164d90f6a664d16b16dc4043dd1e9b009698fee01c2d854fda",
+    "energy-schema-tests.log": "28dcc74f1e758389e137e73f6cbb8cf81595c7494dbe20c78a1688a677ab1c6d",
+    "build.log": "34b0cc04e6f250aa187a86cd5a9b7fa54f6a601bd9d3edc4cba7a19def4d89c1"
+  }
+}
