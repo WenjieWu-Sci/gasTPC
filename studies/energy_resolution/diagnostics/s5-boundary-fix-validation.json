@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "checks": 45,
+  "actual_points": 6,
+  "actual_events": 300,
+  "all_actual_conservation_errors_zero": true,
+  "electron_level_reference_N": 40000,
+  "electron_level_observed": [
+    34170,
+    1235,
+    913,
+    767,
+    782,
+    969,
+    1164,
+    0
+  ],
+  "multinomial_reference": [
+    34017,
+    1257,
+    946,
+    791,
+    794,
+    996,
+    1198,
+    1
+  ],
+  "probabilities": [
+    0.852281880308932,
+    0.029994887510324027,
+    0.023839672907603315,
+    0.019205709894137734,
+    0.019531474992796453,
+    0.024644044588062054,
+    0.030489687141941002,
+    1.2642656203376568e-05
+  ],
+  "beta_alpha_threshold": "NOT_SUPPORTED: escape, region efficiency and zero-noise width exceed 1% / insufficient N",
+  "scope": "shared edge/vertex and clipped-edge interface only; prior physical results unchanged",
+  "stage_status": "PENDING_INDEPENDENT_KIMI_REVIEW"
+}

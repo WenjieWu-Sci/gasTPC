@@ -92,6 +92,30 @@ def main():
     check(zero["status"] == "ZERO_PRIMARY" and zero["qhat0"] is None,
           "zero primary is retained without peak statistic")
 
+    edge_assignment = assign_cells(np.array([[9.0, row_height / 2.0]]), layout)
+    check(edge_assignment[0] == 1, "B/C shared edge belongs to B by cell_id")
+    vertex_assignment = assign_cells(np.array([[6.0, 2 * math.sqrt(3.0)]]), layout)
+    check(vertex_assignment[0] == 0, "A/B/C shared vertex belongs to A by cell_id")
+    clipped_cells = [
+        {"cell_id": "A", "center_mm": [0, 0], "channel": "A", "position": "A",
+         "role": "sensitive", "readable": True,
+         "vertices_mm": [(100, 0), (101, 0), (101, 1), (100, 1)]},
+        {"cell_id": "B", "center_mm": [100.2, 0.5], "channel": "B", "position": "B",
+         "role": "sensitive", "readable": True,
+         "vertices_mm": [(100, 1.1), (100.4, 1.1), (100.4, 1.2), (100, 1.2)]},
+        {"cell_id": "C", "center_mm": [100.6, 0.5], "channel": "C", "position": "C",
+         "role": "sensitive", "readable": True,
+         "vertices_mm": [(100, -1.2), (100.4, -1.2), (100.4, -1.1), (100, -1.1)]},
+    ]
+    clipped_layout = {
+        "cells": clipped_cells,
+        "vertices": [np.asarray(cell["vertices_mm"], dtype=float) for cell in clipped_cells],
+        "readable": np.array([True, True, True]),
+        "tree": cKDTree(np.array([cell["center_mm"] for cell in clipped_cells])),
+    }
+    clipped_assignment = assign_cells(np.array([[100.5, 0.5]]), clipped_layout)
+    check(clipped_assignment[0] == 0, "clipped edge uses full-cell fallback and returns A")
+
     summary = json.loads((args.analysis_dir / "summary.json").read_text())["points"]
     check(len(summary) == 6 and all(row["completed_events"] == 50 for row in summary),
           "all six actual pilot points contain 50 events")

@@ -61,17 +61,27 @@ def inside_polygon(points, vertices):
 
 
 def assign_cells(points, layout):
-    """Nearest-centre query with up to two candidates and exact polygon checks."""
+    """Assign every containing candidate by cell_id, with clipped-edge fallback."""
     if len(points) == 0:
         return np.empty(0, dtype=np.int64)
     _, neighbors = layout["tree"].query(points, k=2)
     assigned = np.full(len(points), -1, dtype=np.int64)
-    for rank in range(2):
-        for cell_index in np.unique(neighbors[:, rank]):
-            pending = np.flatnonzero((assigned < 0) & (neighbors[:, rank] == cell_index))
+    cell_ids = [cell["cell_id"] for cell in layout["cells"]]
+
+    def offer(candidates, nearest_only):
+        for cell_index in sorted(candidates, key=lambda index: cell_ids[index]):
+            if nearest_only:
+                matches = np.any(neighbors == cell_index, axis=1)
+                pending = np.flatnonzero((assigned < 0) & matches)
+            else:
+                pending = np.flatnonzero(assigned < 0)
             if pending.size:
                 inside = inside_polygon(points[pending], layout["vertices"][cell_index])
                 assigned[pending[inside]] = cell_index
+
+    offer(np.unique(neighbors), nearest_only=True)
+    if np.any(assigned < 0):
+        offer(range(len(cell_ids)), nearest_only=False)
     return assigned
 
 

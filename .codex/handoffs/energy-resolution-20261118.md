@@ -439,6 +439,15 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - 后续顺序不变：先修复 Magboltz manifest 存在/RUN_COMPLETE/returncode=0/stdout SHA256
   及缺失/INCOMPLETE 反例；复审后才评估两个 NMAX=100 点，全 12 点暂不批准。
 
+## S5 首批 pilot 共享边/顶点接口修正（待独立复审）
+
+- 独立审阅 `602a44d` 仅要求共享边/顶点接口 NEEDS_FIX，其余实际物理证据通过；证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s5-pilot-602a44d-20261119/evidence/shared-boundary-probe.json`。
+- `assign_cells` 现在收集最近两个中的所有包含候选并取 min(cell_id)；若均无归属，
+  对全部 cell 兜底并同样取 min(cell_id)，覆盖裁切边缘。连续高斯共享边测度为零，
+  旧结果未重算、未修改。B/C 共享边归 B、A/B/C 共享顶点归 A、裁切兜底归 A 的回归通过；
+  检查由 42 增至 45 项，待独立复审，不恢复 S4-2c。
+
 ## S5 首批 core pilot：六类各 50 个实际事件（实现待独立审阅）
 
 - 用户要求停止过度工程化；S4-2c 候选裁减立即停止，不再增加验证 gate。
