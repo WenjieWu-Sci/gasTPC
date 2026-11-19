@@ -448,6 +448,17 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   旧结果未重算、未修改。B/C 共享边归 B、A/B/C 共享顶点归 A、裁切兜底归 A 的回归通过；
   检查由 42 增至 45 项，待独立复审，不恢复 S4-2c。
 
+## S5 共享顶点最小 ID 再修正（待独立复审）
+
+- `dc24dcb47d47dc399323abb6a1e2e60a61301e45` 独立复审仍为 NEEDS_FIX：
+  最近候选给出非最小 ID 后，旧兜底不会继续寻找更小包含 cell。证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s5-boundary-dc24dcb-20261120/evidence/review-summary.json`
+  及 `boundary-rereview.json`。
+- 本次以 rank 跟踪当前最小 cell_id，后续所有 cell 仅在 ID 更小时替换；不再只处理 assigned<0。
+  B/C 共享边归 B、A/B/C 共享顶点归 A、裁切兜底归 A 均保持；
+  新增“最近候选 B 已包含、较小 A 不在最近两个但最终归 A”的直接反例通过。
+  共 46 项检查通过，旧物理结果未改，待独立复审，不扩展其它任务。
+
 ## S5 首批 core pilot：六类各 50 个实际事件（实现待独立审阅）
 
 - 用户要求停止过度工程化；S4-2c 候选裁减立即停止，不再增加验证 gate。

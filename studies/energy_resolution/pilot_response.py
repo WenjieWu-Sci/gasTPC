@@ -61,26 +61,29 @@ def inside_polygon(points, vertices):
 
 
 def assign_cells(points, layout):
-    """Assign every containing candidate by cell_id, with clipped-edge fallback."""
+    """Assign the minimum cell_id among all containing cells, including fallback."""
     if len(points) == 0:
         return np.empty(0, dtype=np.int64)
     _, neighbors = layout["tree"].query(points, k=2)
     assigned = np.full(len(points), -1, dtype=np.int64)
     cell_ids = [cell["cell_id"] for cell in layout["cells"]]
+    order = sorted(range(len(cell_ids)), key=lambda index: cell_ids[index])
+    rank = {cell_index: position for position, cell_index in enumerate(order)}
+    best_rank = np.full(len(points), len(order), dtype=np.int64)
 
     def offer(candidates, nearest_only):
         for cell_index in sorted(candidates, key=lambda index: cell_ids[index]):
-            if nearest_only:
-                matches = np.any(neighbors == cell_index, axis=1)
-                pending = np.flatnonzero((assigned < 0) & matches)
-            else:
-                pending = np.flatnonzero(assigned < 0)
+            matches = (np.any(neighbors == cell_index, axis=1) if nearest_only
+                       else np.ones(len(points), dtype=bool))
+            pending = np.flatnonzero((best_rank > rank[cell_index]) & matches)
             if pending.size:
                 inside = inside_polygon(points[pending], layout["vertices"][cell_index])
-                assigned[pending[inside]] = cell_index
+                improved = pending[inside]
+                assigned[improved] = cell_index
+                best_rank[improved] = rank[cell_index]
 
     offer(np.unique(neighbors), nearest_only=True)
-    if np.any(assigned < 0):
+    if np.any(best_rank > 0):
         offer(range(len(cell_ids)), nearest_only=False)
     return assigned
 
@@ -103,7 +106,7 @@ def select_region(counts, readable, cell_ids, primary, fraction=REGION_FRACTION)
     return mask, "OK"
 
 
-def respond_event(event, steps, layout, diffusion_seed, enc_seed):
+def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT):
     cells = layout["cells"]
     ids = [cell["cell_id"] for cell in cells]
     counts = np.zeros(len(cells), dtype=np.int64)
@@ -116,7 +119,7 @@ def respond_event(event, steps, layout, diffusion_seed, enc_seed):
         n_primary = int(row["n_e_primary"])
         n_surviving = int(row["n_e"])
         assert n_primary == n_surviving, "ideal Ar pilot requires attachment=0"
-        sigma = CT * math.sqrt(float(row["drift_cm"]))
+        sigma = ct * math.sqrt(float(row["drift_cm"]))
         primary += n_primary
         surviving += n_surviving
         for start in range(0, n_surviving, 250000):
@@ -214,7 +217,8 @@ def summarize(values):
             **numeric_width(values)}
 
 
-def analyze_point(point_dir, layout, diffusion_seed, enc_seed, output_dir):
+def analyze_point(point_dir, layout, diffusion_seed, enc_seed, output_dir,
+                  ct=CT, cl=CL, vd=VD, pressure_bar=1.0):
     output_dir.mkdir(parents=True, exist_ok=False)
     with (point_dir / "deposit_events.csv").open(newline="") as stream:
         events = list(csv.DictReader(stream))
@@ -226,7 +230,7 @@ def analyze_point(point_dir, layout, diffusion_seed, enc_seed, output_dir):
     sparse = []
     for event in events:
         record, channels = respond_event(event, grouped[event["eventID"]], layout,
-                                         diffusion_seed, enc_seed)
+                                         diffusion_seed, enc_seed, ct)
         records.append(record)
         sparse.extend(channels)
     event_fields = ["event_id", "status", "edep_keV", "niel_keV", "eion_keV",
@@ -271,8 +275,8 @@ def analyze_point(point_dir, layout, diffusion_seed, enc_seed, output_dir):
         "steps_sha256": sha256(point_dir / "deposit_steps.csv"),
         "events_sha256": sha256(point_dir / "deposit_events.csv"),
         "layout_sha256": layout["sha256"], "mask_sha256": layout["layout"]["readable_mask"]["sha256"],
-        "transport": {"gas": "Ar", "pressure_bar": 1.0, "field_V_per_cm": 200.0,
-                      "vd_cm_per_us": VD, "CT_mm_per_sqrt_cm": CT, "CL_mm_per_sqrt_cm": CL,
+        "transport": {"gas": "Ar", "pressure_bar": pressure_bar, "field_V_per_cm": 200.0,
+                      "vd_cm_per_us": vd, "CT_mm_per_sqrt_cm": ct, "CL_mm_per_sqrt_cm": cl,
                       "reference": "accepted NMAX100 diagnostic point; not full transport matrix"},
         "W_eV": W_EV, "F": FANO, "ENC_e_rms": ENC,
         "region": {"fraction": REGION_FRACTION, "denominator": "n_e_primary",
@@ -296,7 +300,13 @@ def main():
     parser.add_argument("--large-layout", type=Path, required=True)
     parser.add_argument("--large-mask", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--pressure-bar", type=float, default=1.0)
+    parser.add_argument("--ct", type=float, default=CT)
+    parser.add_argument("--cl", type=float, default=CL)
+    parser.add_argument("--vd", type=float, default=VD)
     args = parser.parse_args()
+    if not all(np.isfinite(value) and value > 0 for value in (args.pressure_bar, args.ct, args.cl, args.vd)):
+        raise ValueError("pressure and transport parameters must be finite and positive")
     if args.output_dir.exists():
         raise ValueError("output-dir must be new")
     args.output_dir.mkdir(parents=True)
@@ -314,7 +324,8 @@ def main():
             continue
         layout = lab if point_dir.name.startswith("A-") else large
         records, summary = analyze_point(point_dir, layout, 71000 + 100 * index,
-                                         81000 + 100 * index, args.output_dir / point_dir.name)
+                                         81000 + 100 * index, args.output_dir / point_dir.name,
+                                         args.ct, args.cl, args.vd, args.pressure_bar)
         all_records[point_dir.name] = records
         summaries.append(summary)
         print(json.dumps({"point_id": point_dir.name, "peak_events": summary["peak_events"],

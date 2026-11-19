@@ -115,6 +115,22 @@ def main():
     }
     clipped_assignment = assign_cells(np.array([[100.5, 0.5]]), clipped_layout)
     check(clipped_assignment[0] == 0, "clipped edge uses full-cell fallback and returns A")
+    replacement_cells = []
+    shared_vertices = [(99, 0), (101, 0), (101, 1), (99, 1)]
+    for cell_id, center in (("A", [0, 0]), ("B", [100.2, 0.5]), ("C", [100.6, 0.5])):
+        replacement_cells.append({"cell_id": cell_id, "center_mm": center,
+                                  "channel": cell_id, "position": cell_id,
+                                  "role": "sensitive", "readable": True,
+                                  "vertices_mm": shared_vertices})
+    replacement_layout = {
+        "cells": replacement_cells,
+        "vertices": [np.asarray(shared_vertices, dtype=float)] * 3,
+        "readable": np.array([True, True, True]),
+        "tree": cKDTree(np.array([cell["center_mm"] for cell in replacement_cells])),
+    }
+    replacement = assign_cells(np.array([[100.5, 0.5]]), replacement_layout)
+    check(replacement[0] == 0,
+          "nearest non-minimum B is replaced by smaller containing A in final pass")
 
     summary = json.loads((args.analysis_dir / "summary.json").read_text())["points"]
     check(len(summary) == 6 and all(row["completed_events"] == 50 for row in summary),
