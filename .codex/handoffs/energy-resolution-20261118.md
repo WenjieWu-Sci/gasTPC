@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1/NMAX=100/S3-1 PASS；S3-2 实现待独立审阅）。
+更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1/NMAX=100/S3-1/S3-2 PASS；S4-1 实现待独立审阅）。
 
 ## 安全暂停与恢复记录
 
@@ -439,8 +439,31 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - 后续顺序不变：先修复 Magboltz manifest 存在/RUN_COMPLETE/returncode=0/stdout SHA256
   及缺失/INCOMPLETE 反例；复审后才评估两个 NMAX=100 点，全 12 点暂不批准。
 
-## S3-2：双电子参考发生器与联合朝内条件化（实现待独立审阅）
+## S4-1：离线参数化扩散与 ENC 核心响应（合成矩形单元，实现待独立审阅）
 
+- 起点：`8079e71fe8f5365ec61eeefbbf364e60abf8f0b1`，实施前工作树干净。
+  S3-2 已获独立 Kimi **PASS** 并由协调接受，SampleU 边界关闭；证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s3-2-ufix-8079e71-20261119/evidence/review-summary.json`。
+- 本步仅新增合成输运校验、矩形高斯概率、条件 multinomial、逐事件真值区域、互斥损失账本、
+  配对 ENC0/70 稀疏响应和测试；不做真实 98/大面布局，不消费未闭合 12 点，
+  不跑新 Geant4 事件、DECAY0、S4-2 或正式生产。`synthetic=True` 双重强制。
+- 输入仅为已有 primary/surviving、位置和 drift_cm；无第二次 W 换算/Fano。
+  σx=σy=CT*sqrt(drift_cm)，CL/vd 不制造无限时间损失；区域只取可读 qbar，
+  分母为完整 primary，不可达返回 REGION_UNATTAINABLE，不归一化补回损失。
+- 实际 Python 3.12.3/NumPy 2.5.3，SciPy 仅作参考；109 项检查、30000 次 multinomial、
+  两种 M 各 16000 个 ENC 事件通过。CDF 最大误差 1.11e-16；固定 M=2 方差
+  10048.5195（目标 9800），变 M 方差 7472.2957（目标 7350），所有统计 |z|<=2.880；
+  10120 个负带噪通道值保留，区域敏感性 M=3/4/5，所有实际账本严格闭合。
+- 既有 319932、16、35、50、111、420086、400155、75 项和 S3-2 当前 CSV schema
+  读回、G4 parallel=2 构建通过，无新事件。报告/JSON/CSV 入 Git，大样本仅 Data：
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/s4-1-synthetic-response-xD7nZb/`。
+  实现待独立 Kimi 审阅，真实布局/掩码/输运、物理离散与 step 收敛、峰宽/外推仍 OPEN。
+
+## S3-2：双电子参考发生器与联合朝内条件化（PASS）
+
+- `8079e71fe8f5365ec61eeefbbf364e60abf8f0b1` 已获独立 Kimi **PASS**，协调接受，
+  条件角边界关闭；证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s3-2-ufix-8079e71-20261119/evidence/review-summary.json`。
 - 独立审阅 `21e2c308c9303eaeb4f908c7b881973ea43e0006` 为 **NEEDS_FIX**：
   仅条件角数值边界问题。旧级数/舍入使 uniform=0 或极小正值在部分 betaProduct 下
   产生略小于 -1 的 u 并被拒绝，证据为
@@ -573,7 +596,7 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 
 ## 已知问题、首个未验证 gate 与接续
 
-- **当前实施出口：S2d-1 与 S1-toolchain-1 各自独立审阅；S2c-1/S2c-2 已 PASS，整体 S1 仍未闭合。**
+- **当前实施出口：S4-1 独立审阅；S3-2 已 PASS，整体 S1 的真实输运/输入仍未闭合，S4-2/S5/生产未放行。**
   S1 若有缺失参考/依赖，须完成独立可做部分，以 BLOCKED/部分完成返回，
   不能将缺失值写成 0 或声称完整通过；已审合同允许不消费缺项的 S2a/S2b，
   不代表其它 S2 或物理运行自动获准。

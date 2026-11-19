@@ -1,0 +1,278 @@
+{
+  "schema": "s4-1-synthetic-response-validation-v1",
+  "status": "PASS",
+  "scope": "synthetic rectangular cells only; no real layout, real transport, Geant4 event or production",
+  "checks": 109,
+  "statistical_samples": {
+    "multinomial_draws": 30000,
+    "multinomial_electrons_per_draw": 40,
+    "enc_fixed_M_events": 16000,
+    "enc_variable_M_additional_events": 16000,
+    "enc_selected_channels_per_fixed_M_event": 2
+  },
+  "key_results": {
+    "max_rectangle_cdf_abs_error": 1.1102230246251565e-16,
+    "probability_closure_tolerance": 1e-12,
+    "fixed_M": 2,
+    "fixed_M_expected_ENC_variance_e2": 9800.0,
+    "fixed_M_observed_ENC_variance_e2": 10048.519500126065,
+    "fixed_M_observed_noise_mean_e": -2.1127802514948977,
+    "variable_M_expected_variance_e2": 7350.0,
+    "variable_M_observed_variance_e2": 7472.29567714757,
+    "negative_noisy_channel_values_retained": 10120,
+    "sensitivity_M": [
+      3,
+      4,
+      5
+    ],
+    "no_second_fano_events": 64,
+    "all_ledger_actual_errors_zero": true
+  },
+  "environment": {
+    "python": "/home/wuwenjie/nvdex-tpc-readout-analysis/.venv/bin/python",
+    "python_version": "3.12.3",
+    "numpy": "2.5.3",
+    "scipy_reference_only": "1.18.1",
+    "platform": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39"
+  },
+  "code_revision_at_test": "8079e71fe8f5365ec61eeefbbf364e60abf8f0b1",
+  "statistics": [
+    {
+      "category": "rectangle",
+      "statistic": "max_abs_cdf_error",
+      "observed": 1.1102230246251565e-16,
+      "expected": 0.0,
+      "standard_error": null,
+      "z": null
+    },
+    {
+      "category": "rectangle",
+      "statistic": "eight_sigma_tail_probability",
+      "observed": 5.920112116412533e-17,
+      "expected": 5.920112116412533e-17,
+      "standard_error": null,
+      "z": null
+    },
+    {
+      "category": "rectangle",
+      "statistic": "grid_outside_probability",
+      "observed": 0.6678907546978672,
+      "expected": 0.6678907546978672,
+      "standard_error": null,
+      "z": null
+    },
+    {
+      "category": "multinomial",
+      "statistic": "category_0_mean",
+      "observed": 8.012966666666667,
+      "expected": 8.0,
+      "standard_error": 0.011428749528687474,
+      "z": 1.1345656525343752
+    },
+    {
+      "category": "multinomial",
+      "statistic": "category_0_variance",
+      "observed": 6.405878728179829,
+      "expected": 6.4,
+      "standard_error": 0.05532460334234476,
+      "z": 0.1062588400941861
+    },
+    {
+      "category": "multinomial",
+      "statistic": "category_1_mean",
+      "observed": 11.990633333333333,
+      "expected": 12.0,
+      "standard_error": 0.01594834314663463,
+      "z": -0.5873128374870258
+    },
+    {
+      "category": "multinomial",
+      "statistic": "category_1_variance",
+      "observed": 8.445760457570808,
+      "expected": 8.399999999999999,
+      "standard_error": 0.05256006798039394,
+      "z": 0.870631628328162
+    },
+    {
+      "category": "multinomial",
+      "statistic": "category_2_mean",
+      "observed": 19.9964,
+      "expected": 20.0,
+      "standard_error": 0.018440573115879676,
+      "z": -0.19522169822903487
+    },
+    {
+      "category": "multinomial",
+      "statistic": "category_2_variance",
+      "observed": 10.006320584019468,
+      "expected": 10.0,
+      "standard_error": 0.08423999455430568,
+      "z": 0.07503067934546706
+    },
+    {
+      "category": "multinomial",
+      "statistic": "covariance_01",
+      "observed": -2.422659300865581,
+      "expected": -2.4,
+      "standard_error": 0.030217979716393232,
+      "z": -0.7498615419775474
+    },
+    {
+      "category": "multinomial",
+      "statistic": "covariance_12",
+      "observed": -6.0231011567052395,
+      "expected": -6.0,
+      "standard_error": 0.06267203483861347,
+      "z": -0.3686039038739877
+    },
+    {
+      "category": "multinomial",
+      "statistic": "merged_category_mean_difference",
+      "observed": -0.0143000000000022,
+      "expected": 0.0,
+      "standard_error": 0.025797092075546178,
+      "z": -0.5543260441186544
+    },
+    {
+      "category": "multinomial",
+      "statistic": "merged_01_mean",
+      "observed": 20.0036,
+      "expected": 20.0,
+      "standard_error": 0.018440573115879676,
+      "z": 0.19522169822903487
+    },
+    {
+      "category": "multinomial",
+      "statistic": "merged_01_variance",
+      "observed": 10.006320584019468,
+      "expected": 10.0,
+      "standard_error": 0.08423999455430568,
+      "z": 0.07503067934546706
+    },
+    {
+      "category": "ENC",
+      "statistic": "fixed_M2_noise_sum_mean",
+      "observed": -2.1127802514948977,
+      "expected": 0.0,
+      "standard_error": 0.7336234216915551,
+      "z": -2.879924752979323
+    },
+    {
+      "category": "ENC",
+      "statistic": "fixed_M2_noise_sum_variance",
+      "observed": 10048.519500126065,
+      "expected": 9800.0,
+      "standard_error": 106.82880627647506,
+      "z": 2.326334148889505
+    },
+    {
+      "category": "ENC",
+      "statistic": "channel_A_noise_mean",
+      "observed": -0.5681412163130899,
+      "expected": 0.0,
+      "standard_error": 0.5026023392675312,
+      "z": -1.1303990688564483
+    },
+    {
+      "category": "ENC",
+      "statistic": "channel_A_noise_variance",
+      "observed": 4850.612579004305,
+      "expected": 4900.0,
+      "standard_error": 52.60205863023285,
+      "z": -0.9388876078570348
+    },
+    {
+      "category": "ENC",
+      "statistic": "channel_B_noise_mean",
+      "observed": -1.5446390351818073,
+      "expected": 0.0,
+      "standard_error": 0.6493774032570415,
+      "z": -2.3786461115438544
+    },
+    {
+      "category": "ENC",
+      "statistic": "channel_B_noise_variance",
+      "observed": 5040.280822513178,
+      "expected": 4900.0,
+      "standard_error": 51.3361253252765,
+      "z": 2.7325946713806064
+    },
+    {
+      "category": "ENC",
+      "statistic": "channel_noise_covariance",
+      "observed": 78.81304930429098,
+      "expected": 0.0,
+      "standard_error": 45.59027285745836,
+      "z": 1.7287251065749552
+    },
+    {
+      "category": "ENC",
+      "statistic": "negative_channel_values_retained",
+      "observed": 10120,
+      "expected": 10120,
+      "standard_error": null,
+      "z": null
+    },
+    {
+      "category": "ENC",
+      "statistic": "variable_M_noise_sum_mean",
+      "observed": -1.1278625465871623,
+      "expected": 0.0,
+      "standard_error": 0.44659042141658095,
+      "z": -2.525496500819682
+    },
+    {
+      "category": "ENC",
+      "statistic": "variable_M_noise_sum_variance",
+      "observed": 7472.29567714757,
+      "expected": 7350.0,
+      "standard_error": 62.19888787114187,
+      "z": 1.9662035983815571
+    }
+  ],
+  "raw_outputs": {
+    "multinomial": "multinomial-counts.npz",
+    "sparse_responses": "sparse-responses.csv",
+    "event_responses": "event-responses.csv",
+    "summary": "summary.csv"
+  },
+  "stage_status": "PENDING_INDEPENDENT_KIMI_REVIEW",
+  "evidence_root": "/home/wuwenjie/Data/gasTPC-energy-resolution/s4-1-synthetic-response-xD7nZb",
+  "s3_2_accepted": {
+    "commit": "8079e71fe8f5365ec61eeefbbf364e60abf8f0b1",
+    "review": "/home/wuwenjie/Data/gasTPC-energy-resolution/review-s3-2-ufix-8079e71-20261119/evidence/review-summary.json"
+  },
+  "existing_regressions": {
+    "double_beta_generator": 319932,
+    "double_beta_g4": 16,
+    "drift_eos": 35,
+    "gas_configuration": 50,
+    "ionization_seeds": 111,
+    "event_ionization": 420086,
+    "s3_1_direction": 400155,
+    "s3_1_g4": 75,
+    "current_s3_2_csv_schema": "PASS",
+    "geant4_build": "parallel=2 PASS; no warnings"
+  },
+  "new_geant4_events": 0,
+  "real_transport_consumed": false,
+  "real_layout_or_mask_consumed": false,
+  "production_or_S4_2_started": false,
+  "source_sha256": {
+    "studies/energy_resolution/transport.py": "eb2b737e95b87fc9f8a23103e47580c3d064fd62a2c2677014c7795b0673c531",
+    "studies/energy_resolution/response.py": "c27c17fd604d1f261c18989a0d6c3dffd785fa9a0fb9b96ac2a7e69f67c4ea8e",
+    "tests/test_synthetic_response.py": "a692d8668530e6abef6e4305dbae23a741780984cde069b855612ee6c3151db2"
+  },
+  "regression_log_sha256": {
+    "generator-tests.log": "2c562180016843b3c02783c9b53d256926e25fe48b19595efe94c2158f721640",
+    "g4-tests.log": "d4ba89f3f77c3f8af49a4ab4e847e05c9b4206755c981010a3acf26c82898947",
+    "drift-eos-tests.log": "762bc1c35a8a3653bef4a4a298cb8900fbc2ca86ce49086afa0cec2138b9fd5c",
+    "gas-tests.log": "a9e3909aa3dbf1ec83fb72f13b99bfc618e3a6e9551dfa5d49383762eea95814",
+    "seed-tests.log": "c90c7043170c7fdc1103f0f74ca32232f728bd8e371a6763ab64d47bdb2202e4",
+    "event-tests.log": "2cb90bade9205936be4d214b47148636d307247fccd445c3386a3fa0cda00098",
+    "s3-1-direction-tests.log": "66a5faaef4119321a82656b2d4988523d5dc340b882af2c27c8ab52905487b5c",
+    "s3-1-g4-tests.log": "d82411eb68ae99164d90f6a664d16b16dc4043dd1e9b009698fee01c2d854fda",
+    "energy-schema-tests.log": "28dcc74f1e758389e137e73f6cbb8cf81595c7494dbe20c78a1688a677ab1c6d",
+    "build.log": "34b0cc04e6f250aa187a86cd5a9b7fa54f6a601bd9d3edc4cba7a19def4d89c1"
+  }
+}
