@@ -107,6 +107,29 @@ int main(int argc, char** argv) {
         Reject([] { DoubleBetaGenerator(std::numeric_limits<double>::quiet_NaN(), 56); }, "Q>0");
         Reject([] { DoubleBetaGenerator("unknown"); }, "unknown isotope");
 
+        for (const double b : {0.0, 1e-16, 1e-6, 5e-5, 1e-4, 0.1, 0.5, 0.844256, 0.999999, 1.0}) {
+            Check(DoubleBetaGenerator("Xe136", 64).SampleU(b, 0.0) == -1.0,
+                  "uniform=0 maps exactly to u=-1");
+            Check(DoubleBetaGenerator("Xe136", 64).SampleU(b, 1.0) == 1.0,
+                  "uniform=1 maps exactly to u=+1");
+            const auto near = DoubleBetaGenerator("Xe136", 64).SampleU(b, 1e-16);
+            Check(std::isfinite(near) && near >= -1.0 && near <= 1.0,
+                  "tiny positive lower-tail uniform is not rejected");
+            Check(near - DoubleBetaGenerator("Xe136", 64).SampleU(b, 0.0) >= 0.0 &&
+                  near - DoubleBetaGenerator("Xe136", 64).SampleU(b, 0.0) <= 1e-6,
+                  "lower-tail continuity");
+            const auto u = DoubleBetaGenerator("Xe136", 64).SampleU(b, 0.37);
+            const double roundTrip = (u + 1.0) / 2.0 - b * (u * u - 1.0) / 4.0;
+            Check(std::abs(roundTrip - 0.37) <= 1e-12,
+                  "conditional-u CDF round trip");
+        }
+        Reject([] { DoubleBetaGenerator("Xe136", 64).SampleU(0.5, -1e-16); }, "outside [0,1]");
+        Reject([] { DoubleBetaGenerator("Xe136", 64).SampleU(0.5, 1.0000000001); }, "outside [0,1]");
+        Reject([] { DoubleBetaGenerator("Xe136", 64).SampleU(0.5, std::numeric_limits<double>::quiet_NaN()); }, "outside [0,1]");
+        Reject([] { DoubleBetaGenerator("Xe136", 64).SampleU(-0.1, 0.5); }, "outside [0,1]");
+        Reject([] { DoubleBetaGenerator("Xe136", 64).SampleU(1.000001, 0.5); }, "outside [0,1]");
+        Reject([] { DoubleBetaGenerator("Xe136", 64).SampleU(std::numeric_limits<double>::quiet_NaN(), 0.5); }, "outside [0,1]");
+
         std::vector<std::string> lines;
         for (const std::string isotope : {"Xe136", "Se82"}) {
             DoubleBetaGenerator coarse(isotope, 2048), fine(isotope, 4096);

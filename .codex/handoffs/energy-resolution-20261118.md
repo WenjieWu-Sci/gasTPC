@@ -441,6 +441,17 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 
 ## S3-2：双电子参考发生器与联合朝内条件化（实现待独立审阅）
 
+- 独立审阅 `21e2c308c9303eaeb4f908c7b881973ea43e0006` 为 **NEEDS_FIX**：
+  仅条件角数值边界问题。旧级数/舍入使 uniform=0 或极小正值在部分 betaProduct 下
+  产生略小于 -1 的 u 并被拒绝，证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s3-2-21e2c30-20261119/evidence/review-summary.json`
+  及 `u-boundary-probe.log`、`u-near-boundary-probe.log`。其余 FC、联合分布、条件化和事件输出通过。
+- 本次用 `u=(4Y-2-b)/(1+sqrt(1+2b+b^2-4bY))` 的有理形式替代直接近根相减；
+  uniform=0 返回 -1、uniform=1 返回 +1，betaProduct 仅限 [0,1]。
+  仅当计算超出 [-1,1] 不超过 1e-12 时钳制，真正非法 uniform/betaProduct/非有限值仍拒绝。
+- 新增 10 组 betaProduct 的端点、1e-16 下尾连续性、CDF 回代及非法值检查；
+  发生器检查由 319876 增至 **319932**。G4 检查 16、35、50+111、420086、S3-1 回归
+  和 G4 parallel=2 构建全部通过，无新增事件。修复后仍待独立 Kimi 复审，不开始 S4/生产。
 - 新增 `source_mode=bb0nu`，Xe136 Q=2457.8 keV/Zd=56，Se82 Q=2997.9 keV/Zd=36。
   采用轻 Majorana 领先阶：T2=Q-T1、p=sqrt(T(T+2me))、g(T) 与条件角 p(u|T)。
   FC 用 Lanczos log-Gamma 形状，核半径/前因子省略；pE*FC 端点极限为 0，未截软电子。

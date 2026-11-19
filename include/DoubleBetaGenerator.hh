@@ -54,6 +54,8 @@ public:
     double UnnormalizedPdf(double T1_keV) const;
     double FermiLogShape(double T_keV) const;
     double AcceptanceAtT(double T_keV) const;
+    /// Public for independent inverse-CDF and boundary validation.
+    double SampleU(double betaProduct, double uniform) const;
     static double LogGammaAbs2(double gamma, double y);
     static double AcceptanceAngle(double theta);
 
@@ -70,5 +72,4 @@ private:
     std::int64_t fNextCandidateId = 0;
 
     void BuildCdf();
-    double SampleU(double betaProduct, double uniform) const;
 };

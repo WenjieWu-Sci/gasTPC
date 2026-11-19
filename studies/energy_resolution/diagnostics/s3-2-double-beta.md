@@ -51,6 +51,14 @@ Xe136：Q=2457.8 keV、Zd=56；Se82：Q=2997.9 keV、Zd=36。
 不能声称条件化无偏。条件化前后 T1、u、方向、候选数和接受数均保存于
 `s3-2-double-beta-distribution.json`。
 
+## 条件角边界修正
+
+独立审阅发现旧逆 CDF 在部分 betaProduct、uniform=0 或极小正值时产生略小于 -1 的 u。
+现使用有理形式 `u=(4Y-2-b)/(1+sqrt(1+2b+b^2-4bY))`，避免小 b 和下尾近根相减。
+精确 uniform=0/1 分别返回 -1/+1；仅对不超过 1e-12 的浮点越界钳制，
+真正非法 uniform/betaProduct/非有限值仍拒绝。10 组 betaProduct 的端点、近尾连续性、
+CDF 回代及非法值回归均通过，发生器检查总数为 **319932**，无新增事件。
+
 ## 生产入口与全部候选/primary 输出
 
 新 `source_mode=bb0nu`，必须显式 `bb_isotope=Xe136|Se82` 和 `source_epsilon_mm`。

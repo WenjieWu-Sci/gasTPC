@@ -152,22 +152,22 @@ double DoubleBetaGenerator::AcceptanceAtT(double T_keV) const {
 }
 
 double DoubleBetaGenerator::SampleU(double betaProduct, double uniform) const {
-    if (!(uniform >= 0.0 && uniform < 1.0) || !std::isfinite(uniform))
-        throw std::runtime_error("DoubleBetaGenerator: uniform input outside [0,1)");
-    // Solve Y=(u+1)/2-b*(u^2-1)/4: u=(1-sqrt(1+2b+b^2-4bY))/b.
-    const double x = 2.0 * betaProduct + betaProduct * betaProduct - 4.0 * betaProduct * uniform;
-    double u;
-    if (std::abs(betaProduct) < 1e-4) {
-        // Same expression without cancellation for small b.
-        const double v = 2.0 + betaProduct - 4.0 * uniform;
-        u = 2.0 * uniform - 1.0 - betaProduct / 2.0
-            + betaProduct * v * v / 8.0 - betaProduct * betaProduct * v * v * v / 16.0;
-    } else {
-        u = (1.0 - std::sqrt(1.0 + x)) / betaProduct;
-    }
-    if (u < -1.0 || u > 1.0 || !std::isfinite(u))
+    if (!std::isfinite(betaProduct) || betaProduct < 0.0 || betaProduct > 1.0)
+        throw std::runtime_error("DoubleBetaGenerator: betaProduct outside [0,1]");
+    if (!std::isfinite(uniform) || uniform < 0.0 || uniform > 1.0)
+        throw std::runtime_error("DoubleBetaGenerator: uniform input outside [0,1]");
+    if (uniform == 0.0) return -1.0;
+    if (uniform == 1.0) return 1.0;
+    // Solve Y=(u+1)/2-b*(u^2-1)/4. This rational form avoids cancellation
+    // for both tiny b and the lower tail, rather than subtracting nearby roots.
+    const long double discriminant = 1.0L + 2.0L * betaProduct +
+        static_cast<long double>(betaProduct) * betaProduct - 4.0L * betaProduct * uniform;
+    const long double u = (4.0L * uniform - 2.0L - betaProduct) /
+        (1.0L + std::sqrt(discriminant));
+    if (!std::isfinite(u) || u < -1.0L - 1e-12L || u > 1.0L + 1e-12L)
         throw std::runtime_error("DoubleBetaGenerator: conditional-u inversion failed");
-    return u;
+    // Only a tiny floating excursion is clamped; model/domain errors still fail.
+    return static_cast<double>(std::max(-1.0L, std::min(1.0L, u)));
 }
 
 DoubleBetaKinematics DoubleBetaGenerator::SampleKinematics(const Uniform01& uniform) {

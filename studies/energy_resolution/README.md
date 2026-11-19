@@ -12,7 +12,7 @@
   schema、Geant4 诊断事件和 CSV 读回；PASS。
 - [S2e-1 EOS 与阳极漂移](diagnostics/s2e1-drift-eos.md)：理想密度、活性面、drift_cm、GDML 配置及无场读回；同名材料需 Z/A/rho/T/P 一致；字面最多 4 次 nextafter 边界已修，待复审。
 - [S3-1 阴极中心半球源](diagnostics/s3-1-cathode-hemisphere.md)：单粒子均匀方向、epsilon、seed 与源位置验证；PASS。
-- [S3-2 双电子发生器](diagnostics/s3-2-double-beta.md)：参考运动学、联合朝内条件化、全部候选与 primary；实现待独立审阅。
+- [S3-2 双电子发生器](diagnostics/s3-2-double-beta.md)：参考运动学、联合朝内条件化、全部候选与 primary；条件角边界修复待复审。
 - [执行 handoff](../../.codex/handoffs/energy-resolution-20261118.md)：
   最新授权、角色、阶段 gate、验证记录和下一步的唯一维护入口。
 - [S2a 聚焦参数测试](../../README.md#focused-parameter-tests)：纯 C++ 配置/电离参数验证，
