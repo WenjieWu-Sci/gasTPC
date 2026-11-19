@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1/NMAX=100/S3-1/S3-2/S4-1 PASS；S4-2a 实现待独立审阅）。
+更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1/NMAX=100/S3-1/S3-2/S4-1/S4-2a PASS；S4-2b 实现待独立审阅）。
 
 ## 安全暂停与恢复记录
 
@@ -439,8 +439,30 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - 后续顺序不变：先修复 Magboltz manifest 存在/RUN_COMPLETE/returncode=0/stdout SHA256
   及缺失/INCOMPLETE 反例；复审后才评估两个 NMAX=100 点，全 12 点暂不批准。
 
-## S4-2a：真实 98 位置档案、理想大面与凸多边形积分（实现待独立审阅）
+## S4-2b：run_steps 到布局/扩散/区域/ENC 的完整离线响应（实现待独立审阅）
 
+- 起点：`f900920052524107b842e747c18b4adf33f43008`，实施前工作树干净。
+  S4-2a 已获独立 Kimi **PASS** 并由协调接受；证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s4-2a-f900920-20261119/evidence/review-summary.json`。
+- 新增 run_response CLI、严格 steps/events/schema/hash/mask 校验、凸布局事件适配、
+  完整能量/电荷账本、Ehat 和 offline-only manifest。仅显式 synthetic transport 和既有/合成 CSV；
+  不跑新 G4 事件、12 点、正式生产或峰宽外推。大面不裁减候选，不静默丢尾。
+- 47 项检查及 9 个反例通过：非等权、零沉积/零 primary、不可达、attachment、共享边、
+  hash/mask/重复记录拒绝、同 seed 逐字节重放、事件顺序和双流隔离均通过。
+  S3-1 既有 1 事件/15 step：primary=surviving=3453，M=2，Qhat0=3453，
+  Ehat0=91.1592 keV，实际守恒误差为 0，重放逐字节一致。
+- 大面仅 1 个合成事件/2 step：全部 9271 cell 逐步积分，18542 次 cell 评估、
+  6972 次积分评估，约 0.502 s；M=2、Qhat0=1000、Ehat0=26.4 keV，守恒通过。
+  这不是完整物理样本吞吐承诺，生产级候选裁减/缓存仍须后续 gate。
+- 证据：`/home/wuwenjie/Data/gasTPC-energy-resolution/s4-2b-offline-response-aeRPgP/validation-final3/`。
+  S4-1 109、S4-2a 56 及既有回归/读回/构建通过。实机 mask、横向边界、真实输运、
+  完整 G4 manifest 和生产仍 OPEN；实现待独立 Kimi 审阅。
+
+## S4-2a：真实 98 位置档案、理想大面与凸多边形积分（PASS）
+
+- `f900920052524107b842e747c18b4adf33f43008` 已获独立 Kimi **PASS**，协调接受；
+  56 项、布局重生成/hash、凸积分与掩码均通过。证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s4-2a-f900920-20261119/evidence/review-summary.json`。
 - 起点：`94ba912035d97c66f8ce812d338bf558112012a0`，实施前工作树干净。
   S4-1 已获独立 Kimi **PASS** 并由协调接受；证据为
   `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s4-1-94ba912-20261119/evidence/review-summary.json`。
@@ -617,7 +639,7 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 
 ## 已知问题、首个未验证 gate 与接续
 
-- **当前实施出口：S4-2a 独立审阅；S4-1 已 PASS，实机 mask/横向边界及真实输运仍 OPEN，事件集成/S5/峰宽外推/生产未放行。**
+- **当前实施出口：S4-2b 独立审阅；S4-2a 已 PASS，实机 mask/横向边界、真实输运和完整 G4 manifest 仍 OPEN，S5/峰宽外推/生产未放行。**
   S1 若有缺失参考/依赖，须完成独立可做部分，以 BLOCKED/部分完成返回，
   不能将缺失值写成 0 或声称完整通过；已审合同允许不消费缺项的 S2a/S2b，
   不代表其它 S2 或物理运行自动获准。

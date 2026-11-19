@@ -251,16 +251,28 @@ def select_region(
     qbar: Iterable[float],
     primary_total: int,
     fraction: float,
-    cells: Sequence[RectCell],
+    cells: Sequence,
 ) -> tuple[np.ndarray, str]:
-    """Select the minimal qbar-sorted readable prefix reaching f*primary."""
+    """Select the minimal qbar-sorted readable prefix reaching f*primary.
+
+    Cells may be rectangles or convex polygons; layout overlap is validated by
+    their respective loaders before this shared selection rule is called.
+    """
     primary_total = _nonnegative_integer("primary_total", primary_total)
     if primary_total <= 0:
         raise ValueError("primary_total must be positive for region selection")
     fraction = _finite("fraction", fraction)
     if not 0.0 < fraction <= 1.0:
         raise ValueError("region fraction must be in (0,1]")
-    validate_cells(cells)
+    if not isinstance(cells, Sequence) or isinstance(cells, (str, bytes)) or not cells:
+        raise ValueError("at least one cell is required")
+    ids = []
+    for cell in cells:
+        ids.append(_safe_id("cell_id", cell.cell_id))
+        if not isinstance(cell.readable, bool):
+            raise ValueError("readable must be bool")
+    if len(set(ids)) != len(ids):
+        raise ValueError("cell ids must be unique")
     try:
         qbar_array = np.asarray(list(qbar), dtype=np.float64)
     except (TypeError, ValueError) as error:

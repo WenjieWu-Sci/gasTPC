@@ -1,0 +1,197 @@
+{
+  "schema": "s4-2b-offline-response-validation-v1",
+  "status": "PASS",
+  "stage_status": "PENDING_INDEPENDENT_KIMI_REVIEW",
+  "checks": 47,
+  "negative_cases": 9,
+  "scope": "synthetic transport, existing S3-1 diagnostic CSV and two large-layout synthetic steps only",
+  "accounting": {
+    "counts": {
+      "requested_events": 5,
+      "completed_events": 5,
+      "ok_events": 2,
+      "zero_deposition_events": 1,
+      "zero_primary_events": 1,
+      "region_unattainable_events": 1,
+      "input_rejected_events": 0,
+      "primary_total": 1350,
+      "surviving_total": 1320,
+      "attachment_loss": 30
+    },
+    "status_by_event": {
+      "0": "OK",
+      "1": "ZERO_DEPOSITION",
+      "2": "ZERO_PRIMARY",
+      "3": "REGION_UNATTAINABLE",
+      "4": "OK"
+    },
+    "replay_byte_identical": true,
+    "event_order_isolated": true,
+    "response_manifest": {
+      "schema_version": "offline-response-manifest-v1",
+      "manifest_kind": "OFFLINE_RESPONSE_ONLY_NOT_GEANT4_RUN_MANIFEST",
+      "sha256": "1c9068dc7c6c4fc6ec916c1ea1f44ed04fac32391af436029db13ad7ebd61b93",
+      "outputs": {
+        "response_events.csv": {
+          "sha256": "b5c3a9d15e317ac19af3e62fa3f48cbf8b37383ce63a745e6a8fb435ee57d20b",
+          "rows": 5
+        },
+        "response_cells.csv": {
+          "sha256": "d018032ffa7a7925aff2f786a97edee040a5b7eeadb58e0966f926ec2b99daab",
+          "rows": 2
+        }
+      }
+    }
+  },
+  "s3_1": {
+    "source_dir": "/home/wuwenjie/Data/gasTPC-energy-resolution/s3-1-cathode-hemisphere-5ywPeA",
+    "manifest_sha256": "d9c5ade11e1cfd4f5ddbc749f357b19abe7ab87448ab2be8eb29f522fd137acd",
+    "events_sha256": "0f766e69363e7acad0d9ebd22e7424cc766744c25ec59deeb045e71cc5074184",
+    "cells_sha256": "0680049f25ba34af475dcd55431ee8b4e05cbf41d9bf83b49f0e651eedbdb773",
+    "M": 2,
+    "qhat0": 3453.0,
+    "Ehat0_keV": 91.1592,
+    "expected_selected_fraction": 0.9999927141726652,
+    "replay_byte_identical": true,
+    "response_manifest": {
+      "schema_version": "offline-response-manifest-v1",
+      "manifest_kind": "OFFLINE_RESPONSE_ONLY_NOT_GEANT4_RUN_MANIFEST",
+      "sha256": "d9c5ade11e1cfd4f5ddbc749f357b19abe7ab87448ab2be8eb29f522fd137acd",
+      "outputs": {
+        "response_events.csv": {
+          "sha256": "0f766e69363e7acad0d9ebd22e7424cc766744c25ec59deeb045e71cc5074184",
+          "rows": 1
+        },
+        "response_cells.csv": {
+          "sha256": "0680049f25ba34af475dcd55431ee8b4e05cbf41d9bf83b49f0e651eedbdb773",
+          "rows": 2
+        }
+      }
+    }
+  },
+  "large": {
+    "wall_seconds": 0.5015854700468481,
+    "candidate_cell_evaluations": 18542,
+    "integration_evaluations": 6972,
+    "candidate_pruning": false,
+    "full_physical_sample": false,
+    "M": 2,
+    "qhat0": 1000.0,
+    "response_manifest": {
+      "schema_version": "offline-response-manifest-v1",
+      "manifest_kind": "OFFLINE_RESPONSE_ONLY_NOT_GEANT4_RUN_MANIFEST",
+      "sha256": "49f12534fb47d6ea05c064198e43ceba33bd6df3dfe23a50d730f66ed1f9eb07",
+      "outputs": {
+        "response_events.csv": {
+          "sha256": "20073274a256c9f54911095a62c51a1465dcb76d6137aca5d73428f44d29785a",
+          "rows": 1
+        },
+        "response_cells.csv": {
+          "sha256": "813eae7424cd9a3ba328ec967275eecc3952f595cf8763466847ae8fbebe5886",
+          "rows": 2
+        }
+      }
+    }
+  },
+  "environment": {
+    "python": "/home/wuwenjie/nvdex-tpc-readout-analysis/.venv/bin/python",
+    "python_version": "3.12.3",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "platform": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39"
+  },
+  "code_revision_at_test": "f900920052524107b842e747c18b4adf33f43008",
+  "new_geant4_events": 0,
+  "real_transport_consumed": false,
+  "real_hardware_mask_or_complete_G4_manifest_claimed": false,
+  "metrics": [
+    {
+      "category": "s3_1",
+      "metric": "M",
+      "observed": 2,
+      "expected": 2
+    },
+    {
+      "category": "s3_1",
+      "metric": "qhat0_e",
+      "observed": 3453.0,
+      "expected": 3453
+    },
+    {
+      "category": "s3_1",
+      "metric": "Ehat0_keV",
+      "observed": 91.1592,
+      "expected": 91.1592
+    },
+    {
+      "category": "s3_1",
+      "metric": "expected_selected_fraction",
+      "observed": 0.9999927141726652,
+      "expected": null
+    },
+    {
+      "category": "large",
+      "metric": "wall_seconds",
+      "observed": 0.5015854700468481,
+      "expected": null
+    },
+    {
+      "category": "large",
+      "metric": "candidate_cell_evaluations",
+      "observed": 18542,
+      "expected": 18542
+    },
+    {
+      "category": "large",
+      "metric": "integration_evaluations",
+      "observed": 6972,
+      "expected": null
+    },
+    {
+      "category": "large",
+      "metric": "qhat0_e",
+      "observed": 1000.0,
+      "expected": 1000
+    }
+  ],
+  "evidence_root": "/home/wuwenjie/Data/gasTPC-energy-resolution/s4-2b-offline-response-aeRPgP/validation-final3",
+  "s4_2a_accepted": {
+    "commit": "f900920052524107b842e747c18b4adf33f43008",
+    "review": "/home/wuwenjie/Data/gasTPC-energy-resolution/review-s4-2a-f900920-20261119/evidence/review-summary.json"
+  },
+  "existing_regressions": {
+    "s4_1_synthetic_response": 109,
+    "s4_2a_layout_geometry": 56,
+    "double_beta_generator": 319932,
+    "double_beta_g4": 16,
+    "drift_eos": 35,
+    "gas_configuration": 50,
+    "ionization_seeds": 111,
+    "event_ionization": 420086,
+    "s3_1_direction": 400155,
+    "s3_1_g4": 75,
+    "current_s3_2_csv_schema": "PASS",
+    "geant4_build": "parallel=2 PASS; no warnings"
+  },
+  "validation_log_sha256": {
+    "s4-1-tests.log": "0983f88ab51c1c00ed959d15549881d100a339a88dd068d51bd0ec7552562abb",
+    "s4-2a-tests.log": "cd2f4b77209aacab2e925ac435ec0c483021a5562a368feee5f20e688c63d778",
+    "generator-tests.log": "2c562180016843b3c02783c9b53d256926e25fe48b19595efe94c2158f721640",
+    "g4-tests.log": "d4ba89f3f77c3f8af49a4ab4e847e05c9b4206755c981010a3acf26c82898947",
+    "drift-eos-tests.log": "762bc1c35a8a3653bef4a4a298cb8900fbc2ca86ce49086afa0cec2138b9fd5c",
+    "gas-tests.log": "0a75e873d13a020861842b9cf74163cd79a99912566c71eb6fb3034058cce19a",
+    "seed-tests.log": "c90c7043170c7fdc1103f0f74ca32232f728bd8e371a6763ab64d47bdb2202e4",
+    "event-tests.log": "ef09747211f498addc8c470d4053af706e1ae2a4793f7416614f46fabeb3f0d5",
+    "s3-1-direction-tests.log": "66a5faaef4119321a82656b2d4988523d5dc340b882af2c27c8ab52905487b5c",
+    "s3-1-g4-tests.log": "d82411eb68ae99164d90f6a664d16b16dc4043dd1e9b009698fee01c2d854fda",
+    "energy-schema-tests.log": "28dcc74f1e758389e137e73f6cbb8cf81595c7494dbe20c78a1688a677ab1c6d",
+    "build.log": "34b0cc04e6f250aa187a86cd5a9b7fa54f6a601bd9d3edc4cba7a19def4d89c1"
+  },
+  "source_sha256": {
+    "studies/energy_resolution/offline_response.py": "1d48be88bc5ec23dafaf818736cebcd35c75f007cce399a0fbe5e9fcca84cf69",
+    "studies/energy_resolution/response.py": "a59bd7b415bc66244aebcfb1d479ec72e8d9c99b4f858f7974849d5a422883af",
+    "studies/energy_resolution/tools/run_response.py": "1dff9dc504d459a26fb07f93f7834cdc23ef641c9665566d231c4674ef8de75b",
+    "studies/energy_resolution/config/response_synthetic_ar.json": "0d43e776b7d79950698c01ffc14d20ee31f7ec7f411f450425cabc606944f949",
+    "tests/test_offline_response.py": "de1a0a220d823617f979c63d4a9cad8dc912d3fef88963de80ea58e902269d81"
+  }
+}

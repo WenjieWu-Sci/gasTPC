@@ -1,0 +1,9 @@
+category,metric,observed,expected
+s3_1,M,2,2
+s3_1,qhat0_e,3453.0,3453
+s3_1,Ehat0_keV,91.1592,91.1592
+s3_1,expected_selected_fraction,0.9999927141726652,
+large,wall_seconds,0.5015854700468481,
+large,candidate_cell_evaluations,18542,18542
+large,integration_evaluations,6972,
+large,qhat0_e,1000.0,1000
