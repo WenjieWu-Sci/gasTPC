@@ -72,9 +72,25 @@ void EventAction::EndOfEventAction(const G4Event* event) {
             dir = prim->GetMomentumDirection();
     }
 
+    std::vector<PrimaryInfo> primaries;
+    for (int i = 0; i < event->GetNumberOfPrimaryVertex(); ++i) {
+        const auto* vertex = event->GetPrimaryVertex(i);
+        if (!vertex) continue;
+        for (int j = 0; j < vertex->GetNumberOfParticle(); ++j) {
+            const auto* particle = vertex->GetPrimary(j);
+            if (!particle) continue;
+            PrimaryInfo info;
+            info.pdgCode = particle->GetPDGcode();
+            info.kineticKeV = particle->GetKineticEnergy() / keV;
+            info.position = vertex->GetPosition();
+            info.direction = particle->GetMomentumDirection();
+            primaries.push_back(info);
+        }
+    }
+
     // Always forward, even with zero hits: the events file needs the full
     // denominator for acceptance fractions.
-    fRunAction->FillEvent(evtID, fHits, pos, dir);
+    fRunAction->FillEvent(evtID, fHits, pos, dir, primaries);
 }
 
 void EventAction::AddHit(const TPCHit& hit) {

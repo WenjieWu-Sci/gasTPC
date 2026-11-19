@@ -16,6 +16,13 @@
 
 class G4Run;
 
+struct PrimaryInfo {
+    int pdgCode = 0;
+    double kineticKeV = 0.0;
+    G4ThreeVector position{0.0, 0.0, 0.0};
+    G4ThreeVector direction{0.0, 0.0, 1.0};
+};
+
 #ifdef HAS_ROOT
 #include "TFile.h"
 #include "TTree.h"
@@ -31,7 +38,8 @@ public:
 
     /// Called by EventAction at the end of every event (also zero-hit ones).
     void FillEvent(int eventID, const std::vector<TPCHit>& hits,
-                   const G4ThreeVector& primPos, const G4ThreeVector& primDir);
+                   const G4ThreeVector& primPos, const G4ThreeVector& primDir,
+                   const std::vector<PrimaryInfo>& primaries);
 
 private:
     std::string fOutputFile;
@@ -43,6 +51,10 @@ private:
     // Branch variables (filled per event)
     int                 fEventID   = 0;
     int                 fNHits     = 0;
+    int                 fPrimaryCount = 0;
+    std::vector<int>    fPrimaryPDG;
+    std::vector<double> fPrimaryKineticKeV;
+    std::vector<double> fPrimaryDirX, fPrimaryDirY, fPrimaryDirZ;
     double              fEdepTotalKeV = 0.0, fNielTotalKeV = 0.0, fEionTotalKeV = 0.0;
     long long           fPrimaryTotal = 0, fSurvivingTotal = 0;
     std::vector<double> fPosX, fPosY, fPosZ;
@@ -77,4 +89,6 @@ private:
     // Per-event aggregates: "<output>_events.csv" (both build modes).
     std::string fEventsFile;
     std::ofstream fEvents;
+    std::string fPrimariesFile;
+    std::ofstream fPrimaries;
 };

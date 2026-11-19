@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1 PASS；NMAX=100 PASS；S3-1 实现待独立审阅）。
+更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1/NMAX=100/S3-1 PASS；S3-2 实现待独立审阅）。
 
 ## 安全暂停与恢复记录
 
@@ -439,8 +439,34 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - 后续顺序不变：先修复 Magboltz manifest 存在/RUN_COMPLETE/returncode=0/stdout SHA256
   及缺失/INCOMPLETE 反例；复审后才评估两个 NMAX=100 点，全 12 点暂不批准。
 
-## S3-1：阴极中心单粒子半球均匀源（实现待独立审阅）
+## S3-2：双电子参考发生器与联合朝内条件化（实现待独立审阅）
 
+- 新增 `source_mode=bb0nu`，Xe136 Q=2457.8 keV/Zd=56，Se82 Q=2997.9 keV/Zd=36。
+  采用轻 Majorana 领先阶：T2=Q-T1、p=sqrt(T(T+2me))、g(T) 与条件角 p(u|T)。
+  FC 用 Lanczos log-Gamma 形状，核半径/前因子省略；pE*FC 端点极限为 0，未截软电子。
+- T1 梯形 CDF 与条件 u 解析逆 CDF；2048/4096 网格相对差 Xe 9.5e-5、Se 6.5e-5。
+  条件化按完整候选抽 T1/u/4π 整体取向，只有 d1_z>0&&d2_z>0 才接受；
+  拒绝整候选重抽，不反射/独立重抽/固定角平分线。接受函数 A(T)=1/4-beta1beta2/16。
+- 每核素 50000 候选：Xe 解析/MC 接受率 0.197234/0.199180±0.001786，
+  Se 0.194913/0.197060±0.001779，均 6SE 内。条件化 T1 方差和方向偏倚验证通过；
+  均值可保持 Q/2，但不能声称无偏或每条 z 边缘严格半球均匀。
+- 源位置复用 S3-1 z_c+显式 epsilon，两个 e− 共享顶点，T1+T2=Q。
+  `*_bb_candidates.csv` 保存全部 candidate_id/accepted/event_id/T1/T2/u/d1/d2，
+  拒绝 event_id 为空；`*_primaries.csv` 保存全部 primary，events 追加 primary_count，
+  ROOT 添加对应 primary 分支，旧 surviving/edep/n_e 语义不变。
+- 2 个无场诊断事件完成、153 step、11 候选/2 接受事件，4 条 primary 均共享 z=-98 mm，
+  T1+T2=Q，方向/u 及 candidate/event 关联通过。第二次 bb 生成后 return，修复通用末尾调用
+  造成第三 primary 的问题；不挑选失败事件。energy/drift schema 通过。
+- [S3-2 报告](../../studies/energy_resolution/diagnostics/s3-2-double-beta.md)及
+  [分布证据](../../studies/energy_resolution/diagnostics/s3-2-double-beta-distribution.json)；
+  证据 `/home/wuwenjie/Data/gasTPC-energy-resolution/s3-2-double-beta-Vue5Ah/`。
+  35、50+111、420086、S3-1 回归和 G4 parallel=2 构建通过；实现待独立 Kimi 审阅。
+  不接 DECAY0、完整核修正、完整 manifest、全体积源或正式生产。
+
+## S3-1：阴极中心单粒子半球均匀源（PASS）
+
+- S3-1 `cfbf914b6d74e3a70e7b866ac338fd0982191c6c` 已获独立 Kimi **PASS**；
+  证据 `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s3-1-cfbf914-20261119/evidence/review-summary.json`。
 - 新增 `source_mode=cathode_hemisphere`，单 alpha/e 从 `(0,0,z_c+epsilon_mm)` 产生；
   必须显式 `source_epsilon_mm` 且 `0<epsilon<active_length_mm`，缺失/非法/边界/未知模式拒绝。
   built-in/GDML 活性面均复用 DriftGeometry，fixed/cone/slit 旧模式兼容。

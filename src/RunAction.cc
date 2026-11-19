@@ -30,6 +30,7 @@ RunAction::RunAction() {
 #endif
     fStepsFile  = fOutputFile + "_steps.csv";
     fEventsFile = fOutputFile + "_events.csv";
+    fPrimariesFile = fOutputFile + "_primaries.csv";
 }
 
 RunAction::~RunAction() = default;
@@ -52,6 +53,12 @@ void RunAction::BeginOfRunAction(const G4Run* run) {
 
     fTree->Branch("eventID",    &fEventID);
     fTree->Branch("nHits",      &fNHits);
+    fTree->Branch("primaryCount", &fPrimaryCount);
+    fTree->Branch("primaryPDG", &fPrimaryPDG);
+    fTree->Branch("primaryKinetic_keV", &fPrimaryKineticKeV);
+    fTree->Branch("primaryDirX", &fPrimaryDirX);
+    fTree->Branch("primaryDirY", &fPrimaryDirY);
+    fTree->Branch("primaryDirZ", &fPrimaryDirZ);
     fTree->Branch("edepTotal_keV", &fEdepTotalKeV);
     fTree->Branch("nielTotal_keV", &fNielTotalKeV);
     fTree->Branch("eionTotal_keV", &fEionTotalKeV);
@@ -104,8 +111,17 @@ void RunAction::BeginOfRunAction(const G4Run* run) {
     } else {
         fEvents << "eventID,n_hits,edep_total_keV,zmin_mm,zmax_mm,rmax_mm,"
                    "x0_mm,y0_mm,z0_mm,theta_deg,phi_deg,"
-                   "niel_total_keV,eion_total_keV,n_e_primary_total,n_e_surviving_total\n";
+                   "niel_total_keV,eion_total_keV,n_e_primary_total,n_e_surviving_total,primary_count\n";
         G4cout << "[RunAction] Event records → " << fEventsFile << G4endl;
+    }
+
+    fPrimaries.open(fPrimariesFile);
+    if (!fPrimaries.is_open()) {
+        G4cerr << "[RunAction] ERROR: cannot open primaries file '"
+               << fPrimariesFile << "'\n";
+    } else {
+        fPrimaries << "eventID,primary_index,pdg,kinetic_keV,x0_mm,y0_mm,z0_mm,dir_x,dir_y,dir_z\n";
+        G4cout << "[RunAction] Primary records → " << fPrimariesFile << G4endl;
     }
 }
 
@@ -116,6 +132,7 @@ void RunAction::EndOfRunAction(const G4Run* run) {
 
     if (fSteps.is_open())  fSteps.close();
     if (fEvents.is_open()) fEvents.close();
+    if (fPrimaries.is_open()) fPrimaries.close();
 
 #ifdef HAS_ROOT
     if (fRootFile && fTree) {
@@ -159,7 +176,8 @@ void RunAction::EndOfRunAction(const G4Run* run) {
 
 void RunAction::FillEvent(int eventID, const std::vector<TPCHit>& hits,
                           const G4ThreeVector& primPos,
-                          const G4ThreeVector& primDir) {
+                          const G4ThreeVector& primDir,
+                          const std::vector<PrimaryInfo>& primaries) {
     double edep = 0.0, niel = 0.0, eion = 0.0;
     long long primary = 0, surviving = 0;
     for (const auto& h : hits) {
@@ -201,23 +219,26 @@ void RunAction::FillEvent(int eventID, const std::vector<TPCHit>& hits,
                 rmax = std::max(rmax, r);
             }
         }
-        const double theta = primDir.theta() / deg;
-        const double phi   = primDir.phi()   / deg;
+        const auto& firstPos = primaries.empty() ? primPos : primaries.front().position;
+        const auto& firstDir = primaries.empty() ? primDir : primaries.front().direction;
+        const double theta = firstDir.theta() / deg;
+        const double phi   = firstDir.phi()   / deg;
         fEvents << eventID                 << ','
                 << hits.size()             << ','
                 << edep                    << ','
                 << (first ? -999.0 : zmin) << ','
                 << (first ? -999.0 : zmax) << ','
                 << (first ? -999.0 : rmax) << ','
-                << primPos.x() / mm        << ','
-                << primPos.y() / mm        << ','
-                << primPos.z() / mm        << ','
+                << firstPos.x() / mm        << ','
+                << firstPos.y() / mm        << ','
+                << firstPos.z() / mm        << ','
                 << theta                   << ','
                 << phi                     << ','
                 << niel                    << ','
                 << eion                    << ','
                 << primary                 << ','
-                << surviving               << '\n';
+                << surviving               << ','
+                << primaries.size()        << '\n';
     }
 
 #ifdef HAS_ROOT
@@ -225,6 +246,16 @@ void RunAction::FillEvent(int eventID, const std::vector<TPCHit>& hits,
 
     fEventID = eventID;
     fNHits   = static_cast<int>(hits.size());
+    fPrimaryCount = static_cast<int>(primaries.size());
+    fPrimaryPDG.clear(); fPrimaryKineticKeV.clear();
+    fPrimaryDirX.clear(); fPrimaryDirY.clear(); fPrimaryDirZ.clear();
+    for (const auto& primary : primaries) {
+        fPrimaryPDG.push_back(primary.pdgCode);
+        fPrimaryKineticKeV.push_back(primary.kineticKeV);
+        fPrimaryDirX.push_back(primary.direction.x());
+        fPrimaryDirY.push_back(primary.direction.y());
+        fPrimaryDirZ.push_back(primary.direction.z());
+    }
     fEdepTotalKeV = edep;
     fNielTotalKeV = niel;
     fEionTotalKeV = eion;
@@ -254,6 +285,14 @@ void RunAction::FillEvent(int eventID, const std::vector<TPCHit>& hits,
     fTree->Fill();
 
 #else
+    if (fPrimaries.is_open()) {
+        for (std::size_t i = 0; i < primaries.size(); ++i) {
+            const auto& p = primaries[i];
+            fPrimaries << eventID << ',' << i << ',' << p.pdgCode << ',' << p.kineticKeV << ','
+                       << p.position.x() / mm << ',' << p.position.y() / mm << ',' << p.position.z() / mm << ','
+                       << p.direction.x() << ',' << p.direction.y() << ',' << p.direction.z() << '\n';
+        }
+    }
     fNEvents++;
     fTotalHits += static_cast<long long>(hits.size());
     fTotalElectrons += surviving;

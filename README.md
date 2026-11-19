@@ -205,6 +205,10 @@ configuration. The direction is `cos(theta_z)~U(0,1)` and `phi~U(0,2*pi)` with
 The implementation draws mu before phi for deterministic ordering. Missing or
 invalid epsilon and unknown source modes fail; fixed/cone/slit remain available.
 See [the S3-1 report](studies/energy_resolution/diagnostics/s3-1-cathode-hemisphere.md).
+For double beta, `source_mode=bb0nu` additionally requires `bb_isotope=Xe136` or `Se82`;
+full candidate histories are written to `*_bb_candidates.csv`, while every primary is
+recorded in `*_primaries.csv` and `primary_count` is appended to events. Rejected
+candidates have a null event ID. ROOT gains matching primary branches. See [S3-2](studies/energy_resolution/diagnostics/s3-2-double-beta.md).
 
 ## Output
 

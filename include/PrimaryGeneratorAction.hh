@@ -12,13 +12,17 @@
 #include "G4VUserPrimaryGeneratorAction.hh"
 
 #include "DriftGeometry.hh"
+#include "DoubleBetaGenerator.hh"
 #include <memory>
+#include <fstream>
 #include <string>
+
+class DoubleBetaGenerator;
 
 class PrimaryGeneratorAction : public G4VUserPrimaryGeneratorAction {
 public:
     PrimaryGeneratorAction();
-    ~PrimaryGeneratorAction() override = default;
+    ~PrimaryGeneratorAction() override;
 
     void GeneratePrimaries(G4Event* event) override;
 
@@ -36,6 +40,12 @@ private:
     G4ThreeVector fDirection = {0, 0, 1};
     DriftGeometry fDriftGeometry{0.0, 0.0, 0.0};
     double        fSourceEpsilonMm = 0.0;
+
+    std::unique_ptr<DoubleBetaGenerator> fDoubleBeta;
+    std::string fBbIsotope;
+    std::ofstream fBbCandidates;
+    long long fBbAcceptedCount = 0;
+    long long fBbTotalCount = 0;
 
     // cone mode
     double fThetaMin = 0.0, fThetaMax = 0.0;

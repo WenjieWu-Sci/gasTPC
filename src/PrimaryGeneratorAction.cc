@@ -9,6 +9,7 @@
 ///             directions rejected unless they thread the tilted cylindrical
 ///             slit hole (geometric transmission, no slit material simulated)
 ///   "cathode_hemisphere" – cathode-centre source, cos(theta_z) and phi uniform
+///   "bb0nu" – reference double-beta joint kinematics and inward conditioning
 
 #include "PrimaryGeneratorAction.hh"
 #include "ConfigManager.hh"
@@ -67,7 +68,26 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
 
     fSourceMode = cfg.GetString("source_mode", "fixed");
 
-    if (fSourceMode == "cathode_hemisphere") {
+    if (fSourceMode == "bb0nu") {
+        fDriftGeometry = DriftGeometryFromConfig(cfg);
+        fSourceEpsilonMm = RequiredCathodeEpsilonMm(cfg);
+        const auto source = CathodeSourcePositionCm(fDriftGeometry, fSourceEpsilonMm);
+        fPosition = G4ThreeVector(source.x * cm, source.y * cm, source.z * cm);
+        fParticleGun->SetParticlePosition(fPosition);
+        if (!cfg.HasKey("bb_isotope"))
+            throw std::runtime_error("bb0nu: bb_isotope is required (Xe136 or Se82)");
+        fBbIsotope = cfg.GetString("bb_isotope");
+        fDoubleBeta = std::make_unique<DoubleBetaGenerator>(fBbIsotope);
+        fParticleGun->SetParticleDefinition(table->FindParticle("e-"));
+        fParticleGun->SetParticleEnergy(0.0 * keV);
+        const auto file = cfg.GetString("bb_candidate_file",
+                                        cfg.GetString("output_file", "output") + "_bb_candidates.csv");
+        fBbCandidates.open(file);
+        if (!fBbCandidates.is_open())
+            throw std::runtime_error("bb0nu: cannot open candidate output '" + file + "'");
+        fBbCandidates << "candidate_id,accepted,event_id,isotope,Q_keV,T1_keV,T2_keV,u,"
+                         "d1_x,d1_y,d1_z,d2_x,d2_y,d2_z\n";
+    } else if (fSourceMode == "cathode_hemisphere") {
         fDriftGeometry = DriftGeometryFromConfig(cfg);
         fSourceEpsilonMm = RequiredCathodeEpsilonMm(cfg);
         const auto source = CathodeSourcePositionCm(fDriftGeometry, fSourceEpsilonMm);
@@ -115,6 +135,11 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
                << " active_cathode_z_cm=" << fDriftGeometry.cathodeZ_cm
                << " active_L_cm=" << fDriftGeometry.activeLength_cm
                << " source_z_mm=" << fPosition.z() / mm;
+    } else if (fSourceMode == "bb0nu") {
+        G4cout << " isotope=" << fBbIsotope << " Q_keV=" << fDoubleBeta->Info().qKeV
+               << " daughter_Z=" << fDoubleBeta->Info().daughterZ
+               << " epsilon_mm=" << fSourceEpsilonMm
+               << " source_z_mm=" << fPosition.z() / mm;
     }
     G4cout << G4endl;
 }
@@ -158,7 +183,34 @@ bool PrimaryGeneratorAction::ThreadsSlit(const G4ThreeVector& point,
 }
 
 void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) {
-    if (fSourceMode == "cathode_hemisphere") {
+    if (fSourceMode == "bb0nu") {
+        auto attempts = fDoubleBeta->SampleAccepted([] { return G4UniformRand(); });
+        for (auto& candidate : attempts) {
+            if (candidate.accepted) {
+                candidate.eventId = event->GetEventID();
+                ++fBbAcceptedCount;
+            }
+            ++fBbTotalCount;
+            fBbCandidates << candidate.candidateId << ',' << candidate.accepted << ',';
+            if (candidate.eventId) fBbCandidates << *candidate.eventId;
+            fBbCandidates << ',' << fBbIsotope << ',' << fDoubleBeta->Info().qKeV << ','
+                          << candidate.kinematics.T1_keV << ',' << candidate.kinematics.T2_keV << ','
+                          << candidate.kinematics.u << ','
+                          << candidate.direction1.x << ',' << candidate.direction1.y << ',' << candidate.direction1.z << ','
+                          << candidate.direction2.x << ',' << candidate.direction2.y << ',' << candidate.direction2.z << '\n';
+        }
+        const auto& accepted = attempts.back();
+        fParticleGun->SetParticlePosition(fPosition);
+        fParticleGun->SetParticleMomentumDirection(G4ThreeVector(
+            accepted.direction1.x, accepted.direction1.y, accepted.direction1.z));
+        fParticleGun->SetParticleEnergy(accepted.kinematics.T1_keV * keV);
+        fParticleGun->GeneratePrimaryVertex(event);
+        fParticleGun->SetParticleMomentumDirection(G4ThreeVector(
+            accepted.direction2.x, accepted.direction2.y, accepted.direction2.z));
+        fParticleGun->SetParticleEnergy(accepted.kinematics.T2_keV * keV);
+        fParticleGun->GeneratePrimaryVertex(event);
+        return;
+    } else if (fSourceMode == "cathode_hemisphere") {
         fParticleGun->SetParticlePosition(fPosition);
         const double mu = G4UniformRand();
         const double phi = 2.0 * M_PI * G4UniformRand();
@@ -182,4 +234,14 @@ void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) {
         fParticleGun->SetParticleMomentumDirection(dir);
     }
     fParticleGun->GeneratePrimaryVertex(event);
+}
+
+PrimaryGeneratorAction::~PrimaryGeneratorAction() {
+    if (fBbCandidates.is_open()) {
+        fBbCandidates.close();
+        G4cout << "[PrimaryGeneratorAction] bb0nu accepted=" << fBbAcceptedCount
+               << " total_candidates=" << fBbTotalCount
+               << " acceptance=" << (fBbTotalCount > 0 ? double(fBbAcceptedCount) / fBbTotalCount : 0.0)
+               << G4endl;
+    }
 }

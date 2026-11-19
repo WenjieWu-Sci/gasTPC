@@ -11,7 +11,8 @@ from pathlib import Path
 STEP_PREFIX = ["eventID", "trackID", "pdg", "x_mm", "y_mm", "z_mm", "edep_keV", "n_e", "creator"]
 STEP_SUFFIX = ["niel_keV", "eion_keV", "n_e_primary", "drift_cm"]
 EVENT_PREFIX = ["eventID", "n_hits", "edep_total_keV", "zmin_mm", "zmax_mm", "rmax_mm", "x0_mm", "y0_mm", "z0_mm", "theta_deg", "phi_deg"]
-EVENT_SUFFIX = ["niel_total_keV", "eion_total_keV", "n_e_primary_total", "n_e_surviving_total"]
+EVENT_SUFFIX = ["niel_total_keV", "eion_total_keV", "n_e_primary_total", "n_e_surviving_total", "primary_count"]
+PRIMARIES_PREFIX = ["eventID", "primary_index", "pdg", "kinetic_keV", "x0_mm", "y0_mm", "z0_mm", "dir_x", "dir_y", "dir_z"]
 
 
 def close(a, b, scale=1.0):
@@ -85,6 +86,25 @@ def main():
             assert float(row["zmin_mm"]) == -999.0 and float(row["zmax_mm"]) == -999.0 and float(row["rmax_mm"]) == -999.0
         if totals[2] == 0:
             zero_eion_events += 1
+    primary_rows = defaultdict(list)
+    primaries_path = root / f"{args.prefix}_primaries.csv"
+    if primaries_path.is_file():
+        with primaries_path.open(newline="") as f:
+            reader = csv.DictReader(f)
+            assert reader.fieldnames == PRIMARIES_PREFIX, reader.fieldnames
+            for row in reader:
+                eid = int(row["eventID"])
+                primary_rows[eid].append(row)
+        for eid, rows in primary_rows.items():
+            assert [int(row["primary_index"]) for row in rows] == list(range(len(rows)))
+            for row in rows:
+                assert math.isfinite(float(row["kinetic_keV"])) and float(row["kinetic_keV"]) >= 0
+                norm = sum(float(row[key])**2 for key in ["dir_x", "dir_y", "dir_z"])
+                assert math.isclose(norm, 1.0, rel_tol=1e-6, abs_tol=1e-6)
+    for row in events:
+        eid = int(row["eventID"])
+        assert int(row["primary_count"]) == len(primary_rows[eid]), (eid, row["primary_count"], len(primary_rows[eid]))
+
     summary = {}
     with summary_path.open() as f:
         for line in f:
@@ -113,6 +133,8 @@ def main():
         "noble_primary_equals_surviving": args.noble,
         "root_runtime_checked": False,
         "active_length_cm": args.active_length_cm,
+        "primary_file_checked": primaries_path.is_file(),
+        "primary_rows": sum(len(v) for v in primary_rows.values()),
     }
     (root / "schema-validation.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result))

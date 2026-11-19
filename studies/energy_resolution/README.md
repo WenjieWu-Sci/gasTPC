@@ -11,14 +11,15 @@
 - [S2d-1 NIEL/Eion 输出](diagnostics/s2d1-energy-schema.md)：能量子项、primary/surviving
   schema、Geant4 诊断事件和 CSV 读回；PASS。
 - [S2e-1 EOS 与阳极漂移](diagnostics/s2e1-drift-eos.md)：理想密度、活性面、drift_cm、GDML 配置及无场读回；同名材料需 Z/A/rho/T/P 一致；字面最多 4 次 nextafter 边界已修，待复审。
-- [S3-1 阴极中心半球源](diagnostics/s3-1-cathode-hemisphere.md)：单粒子均匀方向、epsilon、seed 与源位置验证；实现待独立审阅。
+- [S3-1 阴极中心半球源](diagnostics/s3-1-cathode-hemisphere.md)：单粒子均匀方向、epsilon、seed 与源位置验证；PASS。
+- [S3-2 双电子发生器](diagnostics/s3-2-double-beta.md)：参考运动学、联合朝内条件化、全部候选与 primary；实现待独立审阅。
 - [执行 handoff](../../.codex/handoffs/energy-resolution-20261118.md)：
   最新授权、角色、阶段 gate、验证记录和下一步的唯一维护入口。
 - [S2a 聚焦参数测试](../../README.md#focused-parameter-tests)：纯 C++ 配置/电离参数验证，
   不运行 Geant4 事件。
 
 S0 与 S1 合同子交付已 PASS；S1 数值/工具及实机几何输入仍 OPEN，整体未通过。
-S2a/S2b/S2c-1/S2c-2/S2d-1/S2e-1 已 PASS；NMAX=100 两点诊断 PASS；S3-1 实现待独立审阅，全 12 点未批准。
+S2a/S2b/S2c-1/S2c-2/S2d-1/S2e-1 已 PASS；NMAX=100 两点诊断 PASS；S3-1 PASS；S3-2 实现待独立审阅，全 12 点未批准。
 其余 S2 及物理运行未放行；seed 约定见[根 README](../../README.md#reproducible-random-streams)。
 唯一实施 checkout 为 `imp-ubuntu:/home/wuwenjie/gasTPC`，独立审阅 worktree 不用于实施。
 未来数据使用 `/home/wuwenjie/Data/gasTPC-energy-resolution/<run-id>/`；
