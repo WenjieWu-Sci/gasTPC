@@ -1,0 +1,28 @@
+{
+  "schema_version": "offline-response-config-v1",
+  "response_id": "synthetic-ar-response-bounded-1e-10-v1",
+  "synthetic": true,
+  "gas": "Ar",
+  "w_value_eV": 26.4,
+  "fano_factor": 0.16,
+  "attachment_mode": "zero",
+  "transport": {
+    "gas": "Ar",
+    "pressure_bar": 1.0,
+    "temperature_K": 293.15,
+    "field_V_per_cm": 200.0,
+    "vd_cm_per_us": 0.25,
+    "CT_mm_per_sqrt_cm": 0.25,
+    "CL_mm_per_sqrt_cm": 0.8,
+    "source_id": "synthetic-test-only-not-the-open-12-point-table",
+    "synthetic": true
+  },
+  "region_fraction": 0.9999,
+  "diffusion_seed": 41827,
+  "enc_seed": 70123,
+  "integral_relative_tolerance": 1e-10,
+  "integral_absolute_tolerance_scale": 1e-12,
+  "integral_max_subdivisions": 200,
+  "candidate_policy": "bounded",
+  "candidate_tail_probability_tolerance": 1e-10
+}

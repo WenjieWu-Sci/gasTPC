@@ -21,12 +21,8 @@ from typing import Sequence
 import numpy as np
 import scipy
 
-from .geometry import (
-    ConvexPolygonCell,
-    PROBABILITY_CLOSURE_TOLERANCE,
-    assign_point_to_cells,
-    integrate_gaussian_convex,
-)
+from .candidates import compute_cloud_probabilities
+from .geometry import ConvexPolygonCell
 from .layout import read_json, load_mask, sha256_file
 from .response import (
     ENC_E_RMS,
@@ -52,6 +48,8 @@ EVENT_OPTIONAL_SUFFIX = ["primary_count"]
 MANIFEST_SCHEMA = "offline-response-manifest-v1"
 EVENT_SCHEMA = "offline-response-events-v1"
 CELL_SCHEMA = "offline-response-sparse-cells-v1"
+STEP_SCHEMA = "offline-response-step-diagnostics-v1"
+STEP_CELL_SCHEMA = "offline-response-step-cell-diagnostics-v1"
 ENERGY_ABS_TOLERANCE_KEV = 1e-3
 ENERGY_REL_TOLERANCE = 1e-6
 ADOPTED_W_F = {"Ar": (26.4, 0.16), "Xe": (22.0, 0.15)}
@@ -126,6 +124,14 @@ class ResponseConfig:
         return int(self.values["enc_seed"])
 
     @property
+    def candidate_policy(self) -> str:
+        return self.values.get("candidate_policy", "full")
+
+    @property
+    def candidate_tail_tolerance(self) -> float:
+        return float(self.values.get("candidate_tail_probability_tolerance", 0.0))
+
+    @property
     def integration_kwargs(self) -> dict:
         return {
             "relative_tolerance": float(self.values["integral_relative_tolerance"]),
@@ -141,8 +147,11 @@ def load_response_config(path: str | Path) -> ResponseConfig:
         "attachment_mode", "transport", "region_fraction", "diffusion_seed", "enc_seed",
         "integral_relative_tolerance", "integral_absolute_tolerance_scale", "integral_max_subdivisions",
     }
-    if set(values) != required:
-        raise ValueError(f"response config fields mismatch: {sorted(set(values) ^ required)}")
+    optional = {"candidate_policy", "candidate_tail_probability_tolerance"}
+    missing = sorted(required - set(values))
+    unknown = sorted(set(values) - required - optional)
+    if missing or unknown:
+        raise ValueError(f"response config fields mismatch; missing={missing}, unknown={unknown}")
     if values["schema_version"] != "offline-response-config-v1":
         raise ValueError("unknown offline response config schema")
     _safe_id(values["response_id"], "response_id")
@@ -173,6 +182,14 @@ def load_response_config(path: str | Path) -> ResponseConfig:
             or not isinstance(values["integral_max_subdivisions"], int)
             or values["integral_max_subdivisions"] < 10):
         raise ValueError("integral_max_subdivisions must be an integer >=10")
+    policy = values.get("candidate_policy", "full")
+    if policy not in {"full", "bounded"}:
+        raise ValueError("candidate_policy must be full or bounded")
+    tail_tolerance = _finite(
+        values.get("candidate_tail_probability_tolerance", 0.0),
+        "candidate_tail_probability_tolerance")
+    if tail_tolerance < 0 or (policy == "bounded" and tail_tolerance == 0):
+        raise ValueError("bounded mode requires a positive candidate tail tolerance")
     return ResponseConfig(values, digest, transport)
 
 
@@ -374,7 +391,7 @@ def _status_for_event(event: InputEvent, qbar, primary_total, fraction, cells):
     return mask, status, reason
 
 
-def process_event(event: InputEvent, layout: LayoutBundle, config: ResponseConfig) -> tuple[dict, list[dict]]:
+def process_event(event: InputEvent, layout: LayoutBundle, config: ResponseConfig) -> tuple[dict, list[dict], list[dict], list[dict]]:
     if config.values["attachment_mode"] == "zero":
         for step in event.steps:
             if step.cloud.n_e_primary != step.cloud.n_e_surviving:
@@ -387,52 +404,63 @@ def process_event(event: InputEvent, layout: LayoutBundle, config: ResponseConfi
     diffusion_rng = _event_rng(config.diffusion_seed, str(event.event_id), "diffusion")
     enc_rng = _event_rng(config.enc_seed, str(event.event_id), "enc")
     outside_actual = 0
+    candidate_tail_actual = 0
     unreadable_actual = 0
     expected_outside_terms = []
+    expected_outside_upper_terms = []
+    expected_candidate_tail_terms = []
     maximum_closure_error = 0.0
     expected_integral_error = 0.0
     integration_evaluations = 0
-    for step in event.steps:
+    candidate_cell_evaluations = 0
+    step_rows = []
+    step_cell_rows = []
+    for step_index, step in enumerate(event.steps):
         cloud = step.cloud
         sigma = config.transport.sigma_mm(cloud.drift_cm)
-        if sigma == 0:
-            probabilities, outside_probability = assign_point_to_cells(cloud.x_mm, cloud.y_mm, cells)
-            closure_error = math.fsum(probabilities) + outside_probability - 1.0
-            probability_error = 0.0
-            evaluations = 0
-        else:
-            diagnostics = [integrate_gaussian_convex(
-                cloud.x_mm, cloud.y_mm, sigma, cell, **config.integration_kwargs) for cell in cells]
-            probabilities = np.array([item.probability for item in diagnostics])
-            total = math.fsum(float(value) for value in probabilities)
-            raw_outside = 1.0 - total
-            if raw_outside < -PROBABILITY_CLOSURE_TOLERANCE or raw_outside > 1.0 + PROBABILITY_CLOSURE_TOLERANCE:
-                raise ValueError("layout Gaussian probabilities do not close")
-            outside_probability = min(1.0, max(0.0, raw_outside))
-            closure_error = math.fsum([*(float(value) for value in probabilities), outside_probability]) - 1.0
-            probability_error = math.fsum(item.estimated_error for item in diagnostics)
-            evaluations = sum(item.evaluations for item in diagnostics)
-        maximum_closure_error = max(maximum_closure_error, abs(closure_error))
-        if maximum_closure_error > PROBABILITY_CLOSURE_TOLERANCE:
-            raise ValueError("cell plus outside probability closure exceeds tolerance")
+        result = compute_cloud_probabilities(
+            cloud.x_mm, cloud.y_mm, sigma, cells, config.candidate_policy,
+            config.candidate_tail_tolerance, config.integration_kwargs)
+        probabilities = result.probabilities
+        maximum_closure_error = max(maximum_closure_error, abs(result.closure_error))
         surviving = int(cloud.n_e_surviving)
         qbar += surviving * probabilities
-        expected_outside_terms.append(surviving * outside_probability)
-        expected_integral_error += surviving * probability_error
+        expected_outside_terms.append(surviving * result.outside_allocation)
+        expected_outside_upper_terms.append(surviving * result.outside_upper)
+        expected_candidate_tail_terms.append(surviving * result.candidate_tail)
+        expected_integral_error += surviving * result.probability_error
         allocation = allocate_multinomial(
-            surviving, np.concatenate([probabilities, [outside_probability]]), diffusion_rng)
-        allocated += allocation[:-1]
-        outside_actual += int(allocation[-1])
-        unreadable_actual += int(allocation[:-1][unreadable_mask].sum())
-        integration_evaluations += evaluations
+            surviving,
+            np.concatenate([probabilities, [result.outside_allocation, result.candidate_tail]]),
+            diffusion_rng)
+        allocated += allocation[:-2]
+        outside_actual += int(allocation[-2])
+        candidate_tail_actual += int(allocation[-1])
+        unreadable_actual += int(allocation[:-2][unreadable_mask].sum())
+        integration_evaluations += result.integration_evaluations
+        candidate_cell_evaluations += int(result.step_diagnostics["candidate_cell_count"])
+        step_rows.append({
+            "event_id": str(event.event_id), "step_index": step_index,
+            "n_e_surviving": surviving, **result.step_diagnostics,
+            "probability_closure_error": result.closure_error,
+            "probability_error_estimate": result.probability_error,
+            "integration_evaluations": result.integration_evaluations,
+        })
+        for diagnostic in result.cell_diagnostics:
+            step_cell_rows.append({
+                "event_id": str(event.event_id), "step_index": step_index,
+                **diagnostic,
+            })
     primary_total = sum(step.cloud.n_e_primary for step in event.steps)
     surviving_total = sum(step.cloud.n_e_surviving for step in event.steps)
     if primary_total != event.primary_total or surviving_total != event.surviving_total:
         raise RuntimeError("input event totals changed during response")
     attachment_loss = primary_total - surviving_total
-    if int(allocated.sum()) + outside_actual != surviving_total:
+    if int(allocated.sum()) + outside_actual + candidate_tail_actual != surviving_total:
         raise RuntimeError("actual surviving-charge conservation failure")
     expected_outside = math.fsum(expected_outside_terms)
+    expected_outside_upper = math.fsum(expected_outside_upper_terms)
+    expected_candidate_tail = math.fsum(expected_candidate_tail_terms)
     expected_unreadable = math.fsum(float(value) for value in qbar[unreadable_mask])
     expected_available = math.fsum(float(value) for value in qbar[readable_mask])
     selected_mask, status, reason = _status_for_event(
@@ -444,9 +472,9 @@ def process_event(event: InputEvent, layout: LayoutBundle, config: ResponseConfi
     expected_unselected = math.fsum(float(value) for value in qbar[unselected_readable])
     actual_unselected = int(allocated[unselected_readable].sum())
     actual_error = (actual_selected + actual_unselected + unreadable_actual
-                    + outside_actual + attachment_loss - primary_total)
+                    + outside_actual + candidate_tail_actual + attachment_loss - primary_total)
     expected_error = (expected_selected + expected_unselected + expected_unreadable
-                      + expected_outside + attachment_loss - primary_total)
+                      + expected_outside + expected_candidate_tail + attachment_loss - primary_total)
     if actual_error != 0:
         raise RuntimeError("mutually exclusive actual charge ledger does not close")
     event_content = {
@@ -500,6 +528,10 @@ def process_event(event: InputEvent, layout: LayoutBundle, config: ResponseConfi
         "actual_unselected_readable_e": actual_unselected,
         "expected_unreadable_e": expected_unreadable, "actual_unreadable_e": unreadable_actual,
         "expected_outside_e": expected_outside, "actual_outside_e": outside_actual,
+        "expected_outside_lower_e": expected_outside,
+        "expected_outside_upper_e": expected_outside_upper,
+        "expected_candidate_tail_e": expected_candidate_tail,
+        "actual_candidate_tail_e": candidate_tail_actual,
         "expected_region_available_e": expected_available,
         "qhat0": qhat0, "qhat70": qhat70, "noise_sum": noise_sum,
         "Ehat0_keV": ehat0, "Ehat70_keV": ehat70,
@@ -508,7 +540,15 @@ def process_event(event: InputEvent, layout: LayoutBundle, config: ResponseConfi
         "max_probability_closure_error": maximum_closure_error,
         "expected_integral_error_e": expected_integral_error,
         "integration_evaluations": integration_evaluations,
-        "candidate_cell_evaluations": len(cells) * len(event.steps),
+        "candidate_cell_evaluations": candidate_cell_evaluations,
+        "layout_cell_evaluations": len(cells) * len(event.steps),
+        "candidate_policy": config.candidate_policy,
+        "candidate_tail_probability_tolerance": config.candidate_tail_tolerance,
+        "candidate_tail_probability_upper_max": max(
+            (row["candidate_tail_probability_upper"] for row in step_rows), default=0.0),
+        "candidate_tail_probability_upper_sum": math.fsum(
+            row["candidate_tail_probability_upper"] for row in step_rows),
+        "candidate_expanded_steps": sum(row["candidate_expanded_to_full"] for row in step_rows),
         "fractions_of_primary": {
             "expected_selected": fraction(expected_selected), "actual_selected": fraction(actual_selected),
             "expected_unselected_readable": fraction(expected_unselected),
@@ -516,14 +556,19 @@ def process_event(event: InputEvent, layout: LayoutBundle, config: ResponseConfi
             "expected_unreadable": fraction(expected_unreadable),
             "actual_unreadable": fraction(unreadable_actual),
             "expected_outside": fraction(expected_outside), "actual_outside": fraction(outside_actual),
+            "expected_outside_lower": fraction(expected_outside),
+            "expected_outside_upper": fraction(expected_outside_upper),
+            "expected_candidate_tail": fraction(expected_candidate_tail),
+            "actual_candidate_tail": fraction(candidate_tail_actual),
             "attachment": fraction(attachment_loss),
             "expected_region_available": fraction(expected_available),
             "expected_collection_efficiency": fraction(expected_available),
             "actual_collection_efficiency": fraction(
-                primary_total - outside_actual - unreadable_actual - attachment_loss),
+                primary_total - outside_actual - candidate_tail_actual
+                - unreadable_actual - attachment_loss),
         },
     }
-    return record, channel_rows
+    return record, channel_rows, step_rows, step_cell_rows
 
 
 def _csv_value(value):
@@ -549,7 +594,8 @@ def _git_provenance(repo_root: Path) -> dict:
                                      cwd=repo_root, text=True).splitlines()
     source_names = [
         "studies/energy_resolution/offline_response.py", "studies/energy_resolution/response.py",
-        "studies/energy_resolution/geometry.py", "studies/energy_resolution/layout.py",
+        "studies/energy_resolution/candidates.py", "studies/energy_resolution/geometry.py",
+        "studies/energy_resolution/layout.py",
         "studies/energy_resolution/transport.py", "studies/energy_resolution/tools/run_response.py",
     ]
     return {
@@ -578,10 +624,14 @@ def run_offline_response(args) -> dict:
         args.run_steps, args.run_events, args.run_steps_sha256, args.run_events_sha256)
     records = []
     channel_rows = []
+    step_rows = []
+    step_cell_rows = []
     for event in events:
-        record, channels = process_event(event, layout, config)
+        record, channels, event_steps, event_step_cells = process_event(event, layout, config)
         records.append(record)
         channel_rows.extend(channels)
+        step_rows.extend(event_steps)
+        step_cell_rows.extend(event_step_cells)
     counts = {
         "requested_events": len(events), "completed_events": len(records),
         "ok_events": sum(record["status"] == "OK" for record in records),
@@ -592,6 +642,9 @@ def run_offline_response(args) -> dict:
         "primary_total": sum(record["primary_total"] for record in records),
         "surviving_total": sum(record["surviving_total"] for record in records),
         "attachment_loss": sum(record["attachment_loss"] for record in records),
+        "actual_candidate_tail": sum(record["actual_candidate_tail_e"] for record in records),
+        "expected_candidate_tail_upper": math.fsum(
+            record["expected_candidate_tail_e"] for record in records),
     }
     output_dir = Path(args.output_dir)
     if output_dir.exists() and any(output_dir.iterdir()):
@@ -603,18 +656,36 @@ def run_offline_response(args) -> dict:
         "primary_total", "surviving_total", "attachment_loss", "M", "selected_mask",
         "expected_selected_e", "actual_selected_e", "expected_unselected_readable_e",
         "actual_unselected_readable_e", "expected_unreadable_e", "actual_unreadable_e",
-        "expected_outside_e", "actual_outside_e", "expected_region_available_e",
-        "qhat0", "qhat70", "noise_sum", "Ehat0_keV", "Ehat70_keV",
+        "expected_outside_e", "actual_outside_e", "expected_outside_lower_e",
+        "expected_outside_upper_e", "expected_candidate_tail_e", "actual_candidate_tail_e",
+        "expected_region_available_e", "qhat0", "qhat70", "noise_sum", "Ehat0_keV", "Ehat70_keV",
         "actual_conservation_error_e", "expected_conservation_error_e",
         "max_probability_closure_error", "expected_integral_error_e",
-        "integration_evaluations", "candidate_cell_evaluations", "fractions_of_primary",
+        "integration_evaluations", "candidate_cell_evaluations", "layout_cell_evaluations",
+        "candidate_policy", "candidate_tail_probability_tolerance",
+        "candidate_tail_probability_upper_max", "candidate_tail_probability_upper_sum",
+        "candidate_expanded_steps", "fractions_of_primary",
     ]
     cell_fields = [
         "event_id", "response_id", "cell_id", "channel", "position", "role",
         "qbar_e", "enc0_e", "noise_e", "enc70_e",
     ]
+    step_fields = [
+        "event_id", "step_index", "n_e_surviving", "sigma_mm", "candidate_policy",
+        "candidate_tail_probability_tolerance", "candidate_cell_count", "skipped_cell_count",
+        "candidate_cell_probability_sum", "candidate_tail_probability_upper_raw",
+        "candidate_tail_probability_upper", "outside_probability_allocation",
+        "outside_probability_upper", "candidate_expanded_to_full", "candidate_ids_sha256",
+        "probability_closure_error", "probability_error_estimate", "integration_evaluations",
+    ]
+    step_cell_fields = [
+        "event_id", "step_index", "cell_id", "computed", "probability",
+        "probability_upper_bound", "integration_error",
+    ]
     events_hash = _write_csv(output_dir / "response_events.csv", event_fields, records)
     cells_hash = _write_csv(output_dir / "response_cells.csv", cell_fields, channel_rows)
+    steps_hash = _write_csv(output_dir / "response_steps.csv", step_fields, step_rows)
+    step_cells_hash = _write_csv(output_dir / "response_step_cells.csv", step_cell_fields, step_cell_rows)
     provenance = _git_provenance(repo_root)
     manifest = {
         "schema_version": MANIFEST_SCHEMA,
@@ -655,7 +726,24 @@ def run_offline_response(args) -> dict:
             "ordering": "readable qbar descending, cell_id ascending ties; minimal prefix",
             "unreachable": "REGION_UNATTAINABLE; no renormalization or peak statistic",
         },
-        "candidate_rule": "NONE; every layout cell is integrated for every input step",
+        "candidate_rule": (
+            "NONE; every layout cell is integrated for every input step"
+            if config.candidate_policy == "full" else
+            "BOUNDED bounding-box density*area upper bounds; expand until skipped bound <= tolerance; separate conservative tail allocation"),
+        "candidate_diagnostics": {
+            "policy": config.candidate_policy,
+            "per_step_probability_tolerance": config.candidate_tail_tolerance,
+            "bound_method": "area*exp(-distance_to_bbox^2/(2*sigma^2))/(2*pi*sigma^2)",
+            "tail_assignment": "min(raw skipped bound, 1-computed candidate probability); outside is complementary lower bound",
+            "outside_upper_rule": "outside_allocation + candidate_tail_upper",
+            "unreadable_cells": "always integrated; candidate tail contains skipped readable cells only",
+            "failure_policy": "expand candidates up to full; reject invalid closure or remaining excess tail",
+            "actual_candidate_cell_evaluations": sum(
+                record["candidate_cell_evaluations"] for record in records),
+            "layout_cell_evaluations": sum(record["layout_cell_evaluations"] for record in records),
+            "maximum_step_tail_upper": max(
+                (record["candidate_tail_probability_upper_max"] for record in records), default=0.0),
+        },
         "rng": {
             "diffusion": {"engine": "numpy.random.PCG64", "root_seed": config.diffusion_seed,
                           "derivation": RNG_DERIVATION},
@@ -665,6 +753,8 @@ def run_offline_response(args) -> dict:
         "counts": counts,
         "event_schema_version": EVENT_SCHEMA,
         "cell_schema_version": CELL_SCHEMA,
+        "step_schema_version": STEP_SCHEMA,
+        "step_cell_schema_version": STEP_CELL_SCHEMA,
         "software": {
             "python": sys.executable, "python_version": platform.python_version(),
             "numpy": np.__version__, "scipy": scipy.__version__,
@@ -673,6 +763,8 @@ def run_offline_response(args) -> dict:
         "outputs": {
             "response_events.csv": {"sha256": events_hash, "rows": len(records)},
             "response_cells.csv": {"sha256": cells_hash, "rows": len(channel_rows)},
+            "response_steps.csv": {"sha256": steps_hash, "rows": len(step_rows)},
+            "response_step_cells.csv": {"sha256": step_cells_hash, "rows": len(step_cell_rows)},
         },
     }
     manifest_path = output_dir / "response_manifest.json"
@@ -680,4 +772,5 @@ def run_offline_response(args) -> dict:
     manifest_hash = sha256_file(manifest_path)
     (output_dir / "response_manifest.sha256").write_text(f"{manifest_hash}  response_manifest.json\n")
     return {"manifest": manifest, "manifest_sha256": manifest_hash,
-            "events": records, "cells": channel_rows}
+            "events": records, "cells": channel_rows,
+            "steps": step_rows, "step_cells": step_cell_rows}
