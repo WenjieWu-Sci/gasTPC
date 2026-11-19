@@ -1,0 +1,59 @@
+{
+  "status": "PASS",
+  "checks": 42,
+  "actual_points": 6,
+  "actual_events": 300,
+  "all_actual_conservation_errors_zero": true,
+  "electron_level_reference_N": 40000,
+  "electron_level_observed": [
+    34170,
+    1235,
+    913,
+    767,
+    782,
+    969,
+    1164,
+    0
+  ],
+  "multinomial_reference": [
+    34017,
+    1257,
+    946,
+    791,
+    794,
+    996,
+    1198,
+    1
+  ],
+  "probabilities": [
+    0.852281880308932,
+    0.029994887510324027,
+    0.023839672907603315,
+    0.019205709894137734,
+    0.019531474992796453,
+    0.024644044588062054,
+    0.030489687141941002,
+    1.2642656203376568e-05
+  ],
+  "beta_alpha_threshold": "NOT_SUPPORTED: escape, region efficiency and zero-noise width exceed 1% / insufficient N",
+  "evidence_root": "/home/wuwenjie/Data/gasTPC-energy-resolution/s5-core-pilot-65Feod",
+  "analysis_dir": "/home/wuwenjie/Data/gasTPC-energy-resolution/s5-core-pilot-65Feod/analysis-final2",
+  "source_sha256": {
+    "studies/energy_resolution/tools/run_core_pilot.py": "c30eabad273b2c497d6732bbf27901c151196d4939276f969eac542ad02e84bc",
+    "studies/energy_resolution/pilot_response.py": "e5dd920cf1282fd873d57801a1c934581bb0b45a3f8518081227b0e6dd2b0116",
+    "studies/energy_resolution/tools/plot_core_pilot.py": "3e893104e9d9d54d246788b615493444cdeaf4b58667b71d0c3bb25e779cff7e",
+    "tests/test_core_pilot.py": "29586551e1c291e353270fa7e5626a9db8d5658534590b8214656cf758f64841"
+  },
+  "plot_sha256": {
+    "spectrum-A-lab-alpha-5486.png": "93b06b399b841d0b5b72ba1680fc4aa7519eeb79633ceae1b7e6ff3048bb4453",
+    "spectrum-B-large-alpha-5486.png": "08acc05f47333e66e79d49afc1910a48d6f44b3daac6df44466b6e1467ce0b79",
+    "spectrum-C-large-electron-2457p8.png": "cb603125400e3abd5a9b3496d65a605b10f51680c8612841ab31d142fd1010c1",
+    "spectrum-D-large-electron-2997p9.png": "29995bd0379b24fda15c129b2fc6f497bfb1c412cc4b1a9045d13c6ea89055b6",
+    "spectrum-E-large-bb0nu-Xe136.png": "89d09a34ea0bd4685d02e5872f262428ad021ea00513692525b171880a6d6ed9",
+    "spectrum-F-large-bb0nu-Se82.png": "2a766cf779bf9f32c3129962f220467c200f32b1398ae7561befaa09e7bd7e00",
+    "resolution-summary.png": "53dd4da6eaa5ba28ba9665765ae61f0ab87495f8eb5add5a4285fcb7f58f0516",
+    "channel-multiplicity.png": "1e41acb244565d1d3b9c10fcf8033115665a7bb2db49e6d5fcdce1e7fe033fd5",
+    "conditional-map.png": "3c276a939d0985610972654f016e49e0e7b2c52df437a225bdbbea2aef81cf27"
+  },
+  "stage_status": "PENDING_INDEPENDENT_KIMI_REVIEW"
+}

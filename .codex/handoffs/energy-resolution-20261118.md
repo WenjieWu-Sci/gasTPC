@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1/NMAX=100/S3-1/S3-2/S4-1/S4-2a PASS；S4-2b 实现待独立审阅）。
+更新：2026-11-19 · 状态：IN-PROGRESS（S4-2b PASS；S4-2c 停止；S5 首批 6×50 ideal pilot 待独立审阅）。
 
 ## 安全暂停与恢复记录
 
@@ -439,8 +439,30 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - 后续顺序不变：先修复 Magboltz manifest 存在/RUN_COMPLETE/returncode=0/stdout SHA256
   及缺失/INCOMPLETE 反例；复审后才评估两个 NMAX=100 点，全 12 点暂不批准。
 
-## S4-2b：run_steps 到布局/扩散/区域/ENC 的完整离线响应（实现待独立审阅）
+## S5 首批 core pilot：六类各 50 个实际事件（实现待独立审阅）
 
+- 用户要求停止过度工程化；S4-2c 候选裁减立即停止，不再增加验证 gate。
+  未完善改动仅以 paused WIP `6f840ef6540f906d911efafcc7cb257879e3b3bd` 保存，未用于 pilot。
+  S4-2b `91de95fce4eedfe3fae07ce5e48ba8a18cb3a7a5` 已获独立 Kimi PASS。
+- 六类各 50 个实际 Geant4 事件全部 COMPLETE，共 300 个独立事件，宏观场关闭。
+  使用 Ar 1 bar/200 V/cm 已审 NMAX100 vd/CT/CL、ideal 98/1200 mm、12 mm cell/mask；
+  不等待 12 点或实机 mask，不冒充实机预测。证据：
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/s5-core-pilot-65Feod/`。
+- 最小后端逐 surviving 电子抽读出面高斯位移，KD-tree+凸 cell 归属，无全 cell 积分/候选裁减；
+  区域以无噪声实际计数作 MC qbar 代理，ENC0/70 配对，无二次 Fano。
+  全部实际事件守恒误差为 0，40000 电子 multinomial 对照及 42 项检查通过。
+- A/B alpha 的区域 OK=23/50、50/50；Rσ ENC70=0.5698%/1.1741%，
+  RFWHM ENC70=0.7705%/1.2608%。C/D/E/F 的区域 OK=3/8/2/1，
+  平均 Edep=191.5/195.7/402.7/425.7 keV，全能率均 0，逃逸和收集失败主导。
+  不支持数值 alpha 门槛；小 N beta 只作条件性诊断，不作最终预测。
+- 已交付六张能谱、分辨率/M/条件性图、逐事件响应、配置/种子/hash、报告和结果索引。
+  首批待独立 Kimi 审阅后再决定是否扩 500；优先核查电子横向逃逸/源模型和区域效率，
+  不再进行候选优化。实机 mask/横向边界、完整输运矩阵和生产 manifest 仍是限制。
+
+## S4-2b：run_steps 到布局/扩散/区域/ENC 的完整离线响应（PASS）
+
+- `91de95fce4eedfe3fae07ce5e48ba8a18cb3a7a5` 已获独立 Kimi **PASS**，协调接受；
+  证据为 `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s4-2b-91de95f-20261119/evidence/review-summary.json`。
 - 起点：`f900920052524107b842e747c18b4adf33f43008`，实施前工作树干净。
   S4-2a 已获独立 Kimi **PASS** 并由协调接受；证据为
   `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s4-2a-f900920-20261119/evidence/review-summary.json`。
@@ -639,7 +661,7 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 
 ## 已知问题、首个未验证 gate 与接续
 
-- **当前实施出口：S4-2b 独立审阅；S4-2a 已 PASS，实机 mask/横向边界、真实输运和完整 G4 manifest 仍 OPEN，S5/峰宽外推/生产未放行。**
+- **当前实施出口：S5 首批 6×50 ideal pilot 独立审阅；S4-2c 已停止。审阅后再决定是否扩 500，实机 mask/横向边界和完整输运矩阵仍是限制。**
   S1 若有缺失参考/依赖，须完成独立可做部分，以 BLOCKED/部分完成返回，
   不能将缺失值写成 0 或声称完整通过；已审合同允许不消费缺项的 S2a/S2b，
   不代表其它 S2 或物理运行自动获准。
