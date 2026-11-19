@@ -1,0 +1,2 @@
+point,pressure_bar,field_V_per_cm,temperature_K,nmax,wall_seconds,vd_cm_per_us,CT_mm_per_sqrt_cm,CL_mm_per_sqrt_cm,vd_error_percent,CT_error_percent,CL_error_percent,stdout_sha256
+Ar-10bar-200Vcm,10,200,293.15,100,3663.6808262751438,0.1553,1.189674399605466,0.44112482810759535,0.18,0.4491102314577124,0.4589117562233506,2c2a58c10e420c8d378a92e45e1e6ff11fcef6aef36c0611c374de88de3b9442

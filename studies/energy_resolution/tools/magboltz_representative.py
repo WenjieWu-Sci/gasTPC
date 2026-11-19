@@ -21,6 +21,7 @@ SOURCE_URL = "https://magboltz.web.cern.ch/magboltz-11.21.f"
 USAGE_URL = "https://magboltz.web.cern.ch/magboltz/usage.html"
 POINTS = {
     "Ar-1bar-200Vcm": {"gas": "Ar", "gas_id": 2, "pressure_bar": 1.0, "field_V_per_cm": 200.0},
+    "Ar-10bar-200Vcm": {"gas": "Ar", "gas_id": 2, "pressure_bar": 10.0, "field_V_per_cm": 200.0},
     "Xe-10bar-75Vcm": {"gas": "Xe", "gas_id": 7, "pressure_bar": 10.0, "field_V_per_cm": 75.0},
 }
 

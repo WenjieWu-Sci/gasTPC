@@ -448,6 +448,15 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   旧结果未重算、未修改。B/C 共享边归 B、A/B/C 共享顶点归 A、裁切兜底归 A 的回归通过；
   检查由 42 增至 45 项，待独立复审，不恢复 S4-2c。
 
+## S5b Ar 10 bar、200 V/cm 输运点（待独立审阅）
+
+- 单点 `s1-magboltz-ar10bar-200Vcm-PAXCyd`：纯 Ar、绝对 10 bar、293.15 K、NMAX=100、单 CPU。
+  自动 EFINAL 成功，无替代值/重试/其它点；wall=3663.681 s，末 bin=0、stderr 为空。
+- manifest=RUN_COMPLETE，stdout SHA 校验后抽提：vd=0.1553 cm/us，
+  CT=1.189674399605466、CL=0.44112482810759535 mm/sqrt(cm)，
+  CT/CL 误差 0.4491%/0.4589%。该点仅用于 10 bar ideal pilot，不代表全 12 点闭合。
+  证据：`/home/wuwenjie/Data/gasTPC-energy-resolution/s1-magboltz-ar10bar-200Vcm-PAXCyd/`。
+
 ## S5 共享顶点最小 ID 再修正（待独立复审）
 
 - `dc24dcb47d47dc399323abb6a1e2e60a61301e45` 独立复审仍为 NEEDS_FIX：
