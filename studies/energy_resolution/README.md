@@ -17,7 +17,7 @@
   不运行 Geant4 事件。
 
 S0 与 S1 合同子交付已 PASS；S1 数值/工具及实机几何输入仍 OPEN，整体未通过。
-S2a/S2b/S2c-1/S2c-2/S2d-1 已 PASS；S2e-1 实现待独立 Kimi 审阅；S1-toolchain-1 manifest 边界修复待独立复审。
+S2a/S2b/S2c-1/S2c-2/S2d-1/S2e-1 已 PASS；NMAX=100 两点诊断待独立审阅，全 12 点未批准。
 其余 S2 及物理运行未放行；seed 约定见[根 README](../../README.md#reproducible-random-streams)。
 唯一实施 checkout 为 `imp-ubuntu:/home/wuwenjie/gasTPC`，独立审阅 worktree 不用于实施。
 未来数据使用 `/home/wuwenjie/Data/gasTPC-energy-resolution/<run-id>/`；

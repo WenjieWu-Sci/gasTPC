@@ -1,0 +1,3 @@
+point,nmax,real_collisions,wall_seconds,user_cpu_seconds,system_cpu_seconds,vd_cm_per_us,vd_error_percent,DIFTR_cm2_per_s,DIFTR_error_percent,DIFLN_cm2_per_s,DIFLN_error_percent,CT_mm_per_sqrt_cm,CT_error_percent,CL_mm_per_sqrt_cm,CL_error_percent,actual_EFINAL_eV,final_energy_bin_collisions,meets_precision_proposal
+Ar,100,4000000000,3218.7594456472434,3216.881845,0.030989,0.2819,0.14,5020.0,2.67,758.3,2.7,1.8872060427381607,1.3368339463074685,0.7334795128796158,1.3518135966175218,8.0,0.0,False
+Xe,100,4000000000,4503.352140925825,4502.158325,0.029994999999999997,0.01708,4.81,71.64,21.12,70.48,22.4,0.9159016749739791,10.830402808760162,0.9084562400285654,11.455305539355988,8.0,0.0,False

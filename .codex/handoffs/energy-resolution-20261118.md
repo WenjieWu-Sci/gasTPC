@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-18 · 状态：IN-PROGRESS（用户已恢复；S2e-1 实现待独立审阅；S2c/S2d PASS）。
+更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1 PASS；NMAX=100 两点诊断完成待独立审阅；全 12 点未批准）。
 
 ## 安全暂停与恢复记录
 
@@ -438,6 +438,30 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
   完整 manifest、真实 EOS 适用性、GDML/ROOT 实机读回仍 OPEN；本实现待独立 Kimi 审阅。
 - 后续顺序不变：先修复 Magboltz manifest 存在/RUN_COMPLETE/returncode=0/stdout SHA256
   及缺失/INCOMPLETE 反例；复审后才评估两个 NMAX=100 点，全 12 点暂不批准。
+
+## S1-toolchain-1-NMAX100：两个授权诊断点（完成，待独立审阅）
+
+- S2e-1 `81904230e6f65721872b9264c2ff77d3b97614ce` 已 **PASS**，ULP 问题关闭；
+  证据 `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2e1-ulp-8190423-20261119/evidence/review-summary.json`。
+  Magboltz manifest 抽提器 `0d886c7` 已 PASS。仅两个 NMAX=100 点获准，未启动其它点或全 12 点。
+- Ar 1 bar/200 V/cm 与 Xe 10 bar/75 V/cm（显式 EFINAL=8 eV），均 293.15 K、B=0、
+  Z=1 理想 EOS、纯气 100%，NMAX=100=4×10⁹ real collisions；不改 seed、不把同输入复跑
+  当独立统计样本。运行器新增显式 `--nmax`（默认仍为 10，NMAX=9 拒绝）。
+- 两点均 RUN_COMPLETE/returncode=0、stderr 为空、末 bin=0，manifest/stdout SHA 匹配后抽提。
+  Ar wall=3218.759 s、Xe wall=4503.352 s；并行墙钟 4503.353 s，合计约 2.145 CPU·h，
+  符合原 2 h/2 单 CPU 限制。证据根：`/home/wuwenjie/Data/gasTPC-energy-resolution/s1-magboltz-nmax100-Zk8b1n/`。
+- Ar vd=0.2819 cm/us（0.14%），CT=1.887206（1.3368%）、CL=0.733480（1.3518%）mm/sqrt(cm)，
+  仅 vd 达到 0.2% 提案，CT/CL 未达到 1%。Xe vd=0.01708（4.81%）、CT=0.915902（10.8304%）、
+  CL=0.908456（11.4553%），全部未达提案；不调整目标伪装通过。
+- NMAX100/10 比值：Ar vd/CT/CL=1.00787/1.03574/1.00548，误差比=0.23333/0.41529/0.50688；
+  Xe=0.89612/0.91475/0.74581，误差比=0.27965/0.57466/0.44522。`1/sqrt(10)=0.316228`
+  仅为参考，同 seed 增大 NMAX 不是独立统计样本，实际误差不严格按缩放下降。
+- [NMAX=100 报告](../../studies/energy_resolution/diagnostics/magboltz-nmax100.md)、
+  [自包含结果 JSON](../../studies/energy_resolution/diagnostics/magboltz-nmax100-results.json)
+  与 [摘要 CSV](../../studies/energy_resolution/diagnostics/magboltz-nmax100-summary.csv)；
+  大原始输出仅 Data。结果待独立 Kimi 审阅，未消费到分辨率模型。
+- 全 12 点 NMAX=100 粗估约 13 CPU·h，超过原 8 CPU·h 且两点精度未达标，暂不批准。
+  后续须先决定代表点精度/更高 NMAX/真正独立 seed 的验收与预算，不启动全矩阵。
 
 ## S1-toolchain-1：Magboltz 工具验证与代表点（窄授权，实现待审）
 

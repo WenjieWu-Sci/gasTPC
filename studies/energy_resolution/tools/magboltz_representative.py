@@ -101,11 +101,14 @@ def main() -> int:
     parser.add_argument("--binary", type=Path, default=DEFAULT_BINARY)
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--run", action="store_true", help="execute after writing and validating the input")
+    parser.add_argument("--nmax", type=int, default=10, help="real collisions in units of 40 million; pure-gas minimum is 10")
     parser.add_argument("--efinal-eV", type=float, default=None, help="explicit upper electron-energy limit; default is source automatic range")
     parser.add_argument("--timeout", type=int, default=3600, help="per-point wall timeout in seconds")
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
+    if args.nmax < 10:
+        parser.error("--nmax must be >= 10 for the pure Ar/Xe study")
     if args.efinal_eV is not None and (not __import__("math").isfinite(args.efinal_eV) or args.efinal_eV <= 0):
         parser.error("--efinal-eV must be finite and positive")
     if not args.binary.is_file() or not args.source.is_file():
@@ -113,6 +116,8 @@ def main() -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     all_conditions = conditions()
     row = dict(all_conditions["points"][args.point])
+    row["NMAX"] = args.nmax
+    row["real_collisions"] = args.nmax * 40000000
     if args.efinal_eV is not None:
         row["EFINAL_eV"] = args.efinal_eV
         row["EFINAL_selection"] = "explicit input override; automatic-range output must not be reused"
@@ -180,6 +185,8 @@ def main() -> int:
         "binary_sha256": sha256(args.binary),
         "input_sha256": sha256(point_dir / "input.txt"),
         "returncode": None if result is None else result.returncode,
+        "nmax": row["NMAX"],
+        "real_collisions": row["real_collisions"],
         "error": error,
         "wall_seconds": wall,
         "user_cpu_seconds": usage1.ru_utime - usage0.ru_utime,
