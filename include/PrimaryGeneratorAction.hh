@@ -11,6 +11,7 @@
 #include "G4ThreeVector.hh"
 #include "G4VUserPrimaryGeneratorAction.hh"
 
+#include "DriftGeometry.hh"
 #include <memory>
 #include <string>
 
@@ -33,6 +34,8 @@ private:
     std::string   fSourceMode = "fixed";
     G4ThreeVector fPosition;
     G4ThreeVector fDirection = {0, 0, 1};
+    DriftGeometry fDriftGeometry{0.0, 0.0, 0.0};
+    double        fSourceEpsilonMm = 0.0;
 
     // cone mode
     double fThetaMin = 0.0, fThetaMax = 0.0;

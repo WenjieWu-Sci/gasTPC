@@ -194,6 +194,18 @@ otherwise it is rejected rather than silently overriding the approved EOS. Diffe
 legacy materials remain supported. Legacy studies that used -Z as the readout
 plane have not been migrated or revalidated.
 
+
+### Cathode-centred hemispherical source
+
+For a single alpha/electron, select `source_mode=cathode_hemisphere` and set an
+explicit `source_epsilon_mm` strictly inside the active gas length. The source
+is `(0,0,z_c+epsilon_mm)`, where `z_c` comes from the shared active-geometry
+configuration. The direction is `cos(theta_z)~U(0,1)` and `phi~U(0,2*pi)` with
+`theta_z` measured from +Z (no Lambert weighting or hidden grazing-angle cut).
+The implementation draws mu before phi for deterministic ordering. Missing or
+invalid epsilon and unknown source modes fail; fixed/cone/slit remain available.
+See [the S3-1 report](studies/energy_resolution/diagnostics/s3-1-cathode-hemisphere.md).
+
 ## Output
 
 With ROOT: `output.root` containing a `tpc` TTree with per-hit branches

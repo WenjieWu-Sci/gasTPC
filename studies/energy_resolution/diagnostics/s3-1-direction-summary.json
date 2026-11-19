@@ -1,0 +1,15 @@
+{
+  "samples": 200000,
+  "seed": 12345,
+  "mu_mean": 0.50031164055591604,
+  "mu_variance": 0.083028108119508198,
+  "mu_mean_se": 0.0006443123969743544,
+  "mu_variance_se": 0.00016636138167298606,
+  "phi_mean": 3.1367514722101602,
+  "phi_variance": 3.2871210694258952,
+  "phi_mean_se": 0.0040540748844961833,
+  "phi_variance_se": 0.0065816843162220268,
+  "max_bin_z": 2.899059408591941,
+  "checks": 400155,
+  "note": "mu=cos(theta_z), phi independent uniform; not theta-uniform or Lambert"
+}

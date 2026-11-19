@@ -1,6 +1,6 @@
 # gasTPC 能量分辨率研究 — 执行 handoff
 
-更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1 PASS；NMAX=100 两点诊断完成待独立审阅；全 12 点未批准）。
+更新：2026-11-19 · 状态：IN-PROGRESS（S2e-1 PASS；NMAX=100 PASS；S3-1 实现待独立审阅）。
 
 ## 安全暂停与恢复记录
 
@@ -439,8 +439,30 @@ S0 已 PASS；S1-toolchain-1 代表点工具交付待审，数值/实机输入�
 - 后续顺序不变：先修复 Magboltz manifest 存在/RUN_COMPLETE/returncode=0/stdout SHA256
   及缺失/INCOMPLETE 反例；复审后才评估两个 NMAX=100 点，全 12 点暂不批准。
 
-## S1-toolchain-1-NMAX100：两个授权诊断点（完成，待独立审阅）
+## S3-1：阴极中心单粒子半球均匀源（实现待独立审阅）
 
+- 新增 `source_mode=cathode_hemisphere`，单 alpha/e 从 `(0,0,z_c+epsilon_mm)` 产生；
+  必须显式 `source_epsilon_mm` 且 `0<epsilon<active_length_mm`，缺失/非法/边界/未知模式拒绝。
+  built-in/GDML 活性面均复用 DriftGeometry，fixed/cone/slit 旧模式兼容。
+- 方向严格 `mu=cos(theta_z)~U(0,1)`、`phi~U(0,2*pi)`，+Z 半球，不是 theta 均匀或
+  Lambert 加权，无掠角截断；显式按 mu→phi 顺序抽样，避免参数求值顺序影响重放。
+- 无事件方向检查 400155 项通过：200000 样本 mu mean=0.500312、variance=0.0830281，
+  phi mean=3.13675、variance=3.28712，10×10 分箱 max_bin_z=2.89906<6。
+  G4 RNG/配置检查 75 项通过：同 seed 重放、不同 seed、G4 与电离流隔离、
+  epsilon/模式边界和 fixed/cone/slit 兼容。
+- 1 个无场 100 keV alpha 诊断事件完成，15 step，源位置 `(0,0,-98 mm)`、
+  theta=23.41°，primary=surviving=3453；energy/drift schema 通过。
+  35、50+111、420086 回归和 G4 parallel=2 构建通过，无其它事件或生产。
+- [S3-1 报告](../../studies/energy_resolution/diagnostics/s3-1-cathode-hemisphere.md)及
+  [方向聚合](../../studies/energy_resolution/diagnostics/s3-1-direction-summary.json)；
+  证据 `/home/wuwenjie/Data/gasTPC-energy-resolution/s3-1-cathode-hemisphere-5ywPeA/`。
+  双电子、完整 manifest、真实源层/窗口和正式生产仍属后续 gate；实现待独立 Kimi 审阅。
+
+## S1-toolchain-1-NMAX100：两个授权诊断点（PASS）
+
+- NMAX=100 已获独立 Kimi **PASS**：证据/换算/报告正确，Ar 扩散不确定度留后续传播，
+  Xe 不做 brute-force，全 12 点不启动。证据：
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-nmax100-8d80eb9-20261119/evidence/review-summary.json`。
 - S2e-1 `81904230e6f65721872b9264c2ff77d3b97614ce` 已 **PASS**，ULP 问题关闭；
   证据 `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s2e1-ulp-8190423-20261119/evidence/review-summary.json`。
   Magboltz manifest 抽提器 `0d886c7` 已 PASS。仅两个 NMAX=100 点获准，未启动其它点或全 12 点。

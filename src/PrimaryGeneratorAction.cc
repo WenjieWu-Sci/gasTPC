@@ -8,9 +8,13 @@
 ///   "slit"  – uniform points on a horizontal source disk; isotropic downward
 ///             directions rejected unless they thread the tilted cylindrical
 ///             slit hole (geometric transmission, no slit material simulated)
+///   "cathode_hemisphere" – cathode-centre source, cos(theta_z) and phi uniform
 
 #include "PrimaryGeneratorAction.hh"
 #include "ConfigManager.hh"
+#include "SourceDistributions.hh"
+
+#include <stdexcept>
 
 #include "G4Event.hh"
 #include "G4ParticleGun.hh"
@@ -63,7 +67,13 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
 
     fSourceMode = cfg.GetString("source_mode", "fixed");
 
-    if (fSourceMode == "cone") {
+    if (fSourceMode == "cathode_hemisphere") {
+        fDriftGeometry = DriftGeometryFromConfig(cfg);
+        fSourceEpsilonMm = RequiredCathodeEpsilonMm(cfg);
+        const auto source = CathodeSourcePositionCm(fDriftGeometry, fSourceEpsilonMm);
+        fPosition = G4ThreeVector(source.x * cm, source.y * cm, source.z * cm);
+        fParticleGun->SetParticlePosition(fPosition);
+    } else if (fSourceMode == "cone") {
         fThetaMin = cfg.GetDouble("cone_theta_min_deg", 90.0) * deg;
         fThetaMax = cfg.GetDouble("cone_theta_max_deg", 90.0) * deg;
         fPhiMin   = cfg.GetDouble("cone_phi_min_deg", -10.23) * deg;
@@ -88,14 +98,25 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
                                   -std::sin(tilt)).unit();
         // Hole length through the tilted plate: plate thickness / sin(tilt).
         fSlitBottom = fSlitCenter + fSlitAxis * (thick / std::sin(tilt));
-    } else {
+    } else if (fSourceMode == "fixed") {
         // "fixed": single direction from config (stock behaviour)
         const double dx = cfg.GetDouble("gun_dir_x", 0.0);
         const double dy = cfg.GetDouble("gun_dir_y", 0.0);
         const double dz = cfg.GetDouble("gun_dir_z", 1.0);
         fDirection = G4ThreeVector(dx, dy, dz).unit();
         fParticleGun->SetParticleMomentumDirection(fDirection);
+    } else {
+        throw std::runtime_error("PrimaryGeneratorAction: unknown source_mode='" + fSourceMode + "'");
     }
+
+    G4cout << "[PrimaryGeneratorAction] source_mode=" << fSourceMode;
+    if (fSourceMode == "cathode_hemisphere") {
+        G4cout << " epsilon_mm=" << fSourceEpsilonMm
+               << " active_cathode_z_cm=" << fDriftGeometry.cathodeZ_cm
+               << " active_L_cm=" << fDriftGeometry.activeLength_cm
+               << " source_z_mm=" << fPosition.z() / mm;
+    }
+    G4cout << G4endl;
 }
 
 G4ThreeVector PrimaryGeneratorAction::SampleConeDirection() const {
@@ -137,7 +158,14 @@ bool PrimaryGeneratorAction::ThreadsSlit(const G4ThreeVector& point,
 }
 
 void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) {
-    if (fSourceMode == "cone") {
+    if (fSourceMode == "cathode_hemisphere") {
+        fParticleGun->SetParticlePosition(fPosition);
+        const double mu = G4UniformRand();
+        const double phi = 2.0 * M_PI * G4UniformRand();
+        const auto direction = SampleCathodeHemisphereDirection(mu, phi);
+        fParticleGun->SetParticleMomentumDirection(
+            G4ThreeVector(direction.x, direction.y, direction.z));
+    } else if (fSourceMode == "cone") {
         fParticleGun->SetParticlePosition(fPosition);
         fParticleGun->SetParticleMomentumDirection(SampleConeDirection());
     } else if (fSourceMode == "slit") {
