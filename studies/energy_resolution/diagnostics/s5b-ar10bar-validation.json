@@ -1,0 +1,22 @@
+{
+  "schema": "s5b-ar10bar-validation-v1",
+  "status": "PASS",
+  "stage_status": "PENDING_INDEPENDENT_KIMI_REVIEW",
+  "checks": 46,
+  "actual_points": 6,
+  "actual_events_per_pressure": 300,
+  "all_conservation_errors_zero": true,
+  "one_bar_summary_byte_identical_after_boundary_fixes": true,
+  "transport": {
+    "vd_cm_per_us": 0.1553,
+    "CT_mm_per_sqrt_cm": 1.189674399605466,
+    "CL_mm_per_sqrt_cm": 0.44112482810759535,
+    "vd_error_percent": 0.18,
+    "DIFTR_error_percent": 0.88,
+    "DIFLN_error_percent": 0.9,
+    "CT_error_percent": 0.4491102314577124,
+    "CL_error_percent": 0.4589117562233506
+  },
+  "alpha_threshold": null,
+  "reason": "beta full-energy efficiency remains below 1 and zero-noise widths exceed 1%; no supported threshold"
+}

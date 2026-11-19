@@ -61,30 +61,39 @@ def inside_polygon(points, vertices):
 
 
 def assign_cells(points, layout):
-    """Assign the minimum cell_id among all containing cells, including fallback."""
+    """Assign minimum cell_id among all containing cells via bounding-radius candidates."""
     if len(points) == 0:
         return np.empty(0, dtype=np.int64)
-    _, neighbors = layout["tree"].query(points, k=2)
-    assigned = np.full(len(points), -1, dtype=np.int64)
     cell_ids = [cell["cell_id"] for cell in layout["cells"]]
+    if "max_radius" not in layout:
+        centers = layout["tree"].data
+        radii = [float(np.max(np.linalg.norm(vertices - centers[index], axis=1)))
+                 for index, vertices in enumerate(layout["vertices"])]
+        layout["max_radius"] = max(radii)
+    candidate_lists = layout["tree"].query_ball_point(points, r=layout["max_radius"])
+    lengths = np.fromiter((len(candidates) for candidates in candidate_lists), dtype=np.int64)
+    assigned = np.full(len(points), -1, dtype=np.int64)
+    if lengths.sum() == 0:
+        return assigned
+    owners = np.repeat(np.arange(len(points)), lengths)
+    candidates = np.concatenate(candidate_lists).astype(np.int64, copy=False)
     order = sorted(range(len(cell_ids)), key=lambda index: cell_ids[index])
     rank = {cell_index: position for position, cell_index in enumerate(order)}
     best_rank = np.full(len(points), len(order), dtype=np.int64)
-
-    def offer(candidates, nearest_only):
-        for cell_index in sorted(candidates, key=lambda index: cell_ids[index]):
-            matches = (np.any(neighbors == cell_index, axis=1) if nearest_only
-                       else np.ones(len(points), dtype=bool))
-            pending = np.flatnonzero((best_rank > rank[cell_index]) & matches)
-            if pending.size:
-                inside = inside_polygon(points[pending], layout["vertices"][cell_index])
-                improved = pending[inside]
-                assigned[improved] = cell_index
-                best_rank[improved] = rank[cell_index]
-
-    offer(np.unique(neighbors), nearest_only=True)
-    if np.any(best_rank > 0):
-        offer(range(len(cell_ids)), nearest_only=False)
+    pair_order = np.argsort(candidates, kind="stable")
+    sorted_candidates = candidates[pair_order]
+    sorted_owners = owners[pair_order]
+    present, starts = np.unique(sorted_candidates, return_index=True)
+    ends = np.append(starts[1:], len(sorted_candidates))
+    for cell_index, start, end in sorted(zip(present, starts, ends),
+                                         key=lambda item: cell_ids[item[0]]):
+        pending = sorted_owners[start:end]
+        pending = pending[best_rank[pending] > rank[cell_index]]
+        if pending.size:
+            inside = inside_polygon(points[pending], layout["vertices"][cell_index])
+            improved = pending[inside]
+            assigned[improved] = cell_index
+            best_rank[improved] = rank[cell_index]
     return assigned
 
 
