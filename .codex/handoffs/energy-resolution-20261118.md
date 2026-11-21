@@ -75,8 +75,10 @@ R_goal = 0.01, E_alpha = 5486 keV
 - 不 amend、不 push、不 merge；不 reset/rebase 已供审阅的历史。
 - 最新两个提交 `bc317a81a722bca7abd0dc541fadaac5dae44635` 和
   `0194284f43925b0ae9b30a469db8837a3f05d367` **尚待独立审阅，不得写成 PASS**。
-- 最新共享边/顶点修复 `bf798ae2e3579383546157804171f7c7d2c73e00`
-  也待独立复审；不能宣称首批 pilot 整体 PASS。
+- 共享边/顶点修复 `bf798ae2e3579383546157804171f7c7d2c73e00` 已获独立 Kimi **PASS**：
+  46 项及全部反例通过，旧结果未改；证据为
+  `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s5-boundary-bf798ae-20261120/evidence/review-summary.json`。
+  首批 pilot 整体不因此自动 PASS。
 - `6f840ef6540f906d911efafcc7cb257879e3b3bd` 是已停止、未用于 pilot 的 paused WIP，
   不是已接受实现，不恢复候选裁减。
 - 未经明确批准不安装/升级依赖、不扩大事件数、不启动完整输运矩阵或正式生产。
@@ -172,7 +174,7 @@ R_goal = 0.01, E_alpha = 5486 keV
 | S4-2a 布局/凸积分 | `f900920052524107b842e747c18b4adf33f43008`，PASS | [报告](../../studies/energy_resolution/diagnostics/s4-2a-layout-geometry.md) |
 | S4-2b 离线 response | `91de95fce4eedfe3fae07ce5e48ba8a18cb3a7a5`，PASS | [报告](../../studies/energy_resolution/diagnostics/s4-2b-offline-response.md) |
 | 首批 6×50 pilot | `602a44d238689c471f43a4f41b1c05bac6546fe3`，物理证据其余通过，接口曾 NEEDS_FIX | [报告](../../studies/energy_resolution/diagnostics/s5-core-pilot.md) |
-| 最新边界修复 | `bf798ae2e3579383546157804171f7c7d2c73e00`，46 项通过，**待复审** | [验证](../../studies/energy_resolution/diagnostics/s5-boundary-rerefix-validation.json) |
+| 最新边界修复 | `bf798ae2e3579383546157804171f7c7d2c73e00`，46 项及全部反例通过，**PASS** | [验证](../../studies/energy_resolution/diagnostics/s5-boundary-rerefix-validation.json)；[独立证据](../../../../../home/wuwenjie/Data/gasTPC-energy-resolution/review-s5-boundary-bf798ae-20261120/evidence/review-summary.json) |
 | Ar 10 bar 输运 | `bc317a81a722bca7abd0dc541fadaac5dae44635`，RUN_COMPLETE，**待独立审阅** | [报告](../../studies/energy_resolution/diagnostics/ar10bar-200Vcm-transport.md) |
 | Ar 10 bar 沉积/响应 | `0194284f43925b0ae9b30a469db8837a3f05d367`，**待独立审阅** | [报告](../../studies/energy_resolution/diagnostics/s5b-ar10bar.md) |
 
@@ -237,10 +239,10 @@ R_goal = 0.01, E_alpha = 5486 keV
 
 ### 当前第一未验证 gate
 
-先独立审阅 `bc317a81a722bca7abd0dc541fadaac5dae44635` 和
+下一 agent 第一动作仅为独立审阅 `bc317a81a722bca7abd0dc541fadaac5dae44635` 和
 `0194284f43925b0ae9b30a469db8837a3f05d367`，记录 verdict；
-同时复审 `bf798ae2e3579383546157804171f7c7d2c73e00` 的共享边/顶点接口。
-在此之前不得把这些提交写成 PASS。
+`bf798ae2e3579383546157804171f7c7d2c73e00` 已 PASS，不再要求重审。
+在此之前仅 bc317a 与 0194284 不得写成 PASS。
 
 ### 输运、几何和输出
 
@@ -260,7 +262,7 @@ R_goal = 0.01, E_alpha = 5486 keV
 
 ## 10. 新 agent 的具体下一步顺序
 
-1. **先审阅当前提交。** 独立核对 bc317a、0194284 和边界修复，记录证据与 verdict；
+1. **先审阅当前提交。** 仅独立核对 bc317a 和 0194284，记录证据与 verdict；bf798ae 已 PASS，不再重审；
    若为 NEEDS_FIX，只做对应最小修复，不顺手扩展阶段。
 2. **优先提高 Q 电子全能率。** 基于 10 bar 结果比较最小物理手段：几何/源位置、
    气体或场强；先解决径迹和逃逸，不要先堆 500 或恢复候选优化。
