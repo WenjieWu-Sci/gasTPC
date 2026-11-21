@@ -25,6 +25,8 @@
 
 ## 当前实际结果
 
+- [纯 Xe 等统计量 Q 值能谱](diagnostics/xe-q1000-report.md)：两核素各取 1000 个全能且可收集事件，直接从谱测 FWHM 并用配对 bootstrap 估计误差。¹³⁶Xe 的 20/30 e⁻ 低于 1%，40 e⁻ 尚未分开；⁸²Se 三档主峰均低于 1%，弱尾部极大值使严格全谱判定未闭合。
+
 - [纯 Xe 10 bar、75 V/cm 的双电子 ENC 扫描](diagnostics/xe10bar-qpair-enc.md)：每点 50，真值全能 11/50、4/50；入峰 11、3。四档配对结果与条件性模型预测分列。
 
 - [1 bar 六类各 50 事件](diagnostics/s5-core-pilot.md)：
