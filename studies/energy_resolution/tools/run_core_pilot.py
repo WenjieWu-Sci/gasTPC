@@ -39,7 +39,7 @@ def run_point(point, args):
     directory.mkdir(parents=True, exist_ok=False)
     active_cm = 13.0 if point["geometry"] == "lab" else 160.0
     config = {
-        "geometry_mode": "builtin", "gas": "Ar", "gas_pressure_bar": args.pressure_bar,
+        "geometry_mode": "builtin", "gas": args.gas, "gas_pressure_bar": args.pressure_bar,
         "tpc_radius_cm": 10.0 if point["geometry"] == "lab" else 60.0,
         "tpc_length_cm": active_cm + 0.2,
         "anode_thickness_cm": 0.1, "cathode_thickness_cm": 0.1,
@@ -94,12 +94,17 @@ def main():
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--events", type=int, default=50)
     parser.add_argument("--pressure-bar", type=float, default=1.0)
+    parser.add_argument("--gas", choices=("Ar", "Xe"), default="Ar",
+                        help="Xe uses only the two 10-bar double-electron points at 75 V/cm")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--timeout", type=int, default=3600)
     parser.add_argument("--executable", type=Path, default=ROOT / "build/gasTPC")
     args = parser.parse_args()
     if args.events != 50 or not 1 <= args.jobs <= 2 or args.pressure_bar not in {1.0, 10.0}:
         raise ValueError("pilot requires 50 events/point, jobs=1 or 2 and pressure 1 or 10 bar")
+    if args.gas == "Xe" and args.pressure_bar != 10.0:
+        raise ValueError("the Xe pilot requires 10 bar")
+    points = [p for p in POINTS if p["source_mode"] == "bb0nu"] if args.gas == "Xe" else POINTS
     if args.output_root.exists():
         raise ValueError("output-root must be a new directory")
     if not args.executable.is_file():
@@ -108,7 +113,7 @@ def main():
     started = time.perf_counter()
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
-        futures = [executor.submit(run_point, point, args) for point in POINTS]
+        futures = [executor.submit(run_point, point, args) for point in points]
         for future in concurrent.futures.as_completed(futures):
             result = future.result()
             results.append(result)
@@ -122,15 +127,15 @@ def main():
         "complete_points": sum(result["status"] == "COMPLETE" for result in results),
         "wall_seconds": time.perf_counter() - started,
         "macroscopic_field_enabled": False,
-        "transport_field_applied_offline_V_per_cm": 200.0,
-        "gas": "Ar", "pressure_bar_absolute": args.pressure_bar,
+        "transport_field_applied_offline_V_per_cm": 75.0 if args.gas == "Xe" else 200.0,
+        "gas": args.gas, "pressure_bar_absolute": args.pressure_bar,
         "geant4_executable": str(args.executable),
         "geant4_executable_sha256": sha256(args.executable),
     }
     (args.output_root / "deposits-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(json.dumps({"status": "DEPOSITS_DONE", "complete_points": manifest["complete_points"],
                       "wall_seconds": manifest["wall_seconds"], "output_root": str(args.output_root)}))
-    return 0 if manifest["complete_points"] == len(POINTS) else 2
+    return 0 if manifest["complete_points"] == len(points) else 2
 
 
 if __name__ == "__main__":

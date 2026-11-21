@@ -115,7 +115,7 @@ def select_region(counts, readable, cell_ids, primary, fraction=REGION_FRACTION)
     return mask, "OK"
 
 
-def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT):
+def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT, w_eV=W_EV):
     cells = layout["cells"]
     ids = [cell["cell_id"] for cell in cells]
     counts = np.zeros(len(cells), dtype=np.int64)
@@ -127,7 +127,7 @@ def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT):
     for row in steps:
         n_primary = int(row["n_e_primary"])
         n_surviving = int(row["n_e"])
-        assert n_primary == n_surviving, "ideal Ar pilot requires attachment=0"
+        assert n_primary == n_surviving, "ideal noble-gas pilot requires attachment=0"
         sigma = ct * math.sqrt(float(row["drift_cm"]))
         primary += n_primary
         surviving += n_surviving
@@ -163,8 +163,8 @@ def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT):
         qhat0 = float(counts[mask].sum())
         noise_sum = math.fsum(row["noise_e"] for row in sparse)
         qhat70 = qhat0 + noise_sum
-        ehat0 = W_EV * qhat0 / 1000.0
-        ehat70 = W_EV * qhat70 / 1000.0
+        ehat0 = w_eV * qhat0 / 1000.0
+        ehat70 = w_eV * qhat70 / 1000.0
     result = {
         "event_id": int(event["eventID"]), "status": status,
         "edep_keV": float(event["edep_total_keV"]),
@@ -227,7 +227,11 @@ def summarize(values):
 
 
 def analyze_point(point_dir, layout, diffusion_seed, enc_seed, output_dir,
-                  ct=CT, cl=CL, vd=VD, pressure_bar=1.0):
+                  ct=CT, cl=CL, vd=VD, pressure_bar=1.0, *, gas="Ar",
+                  w_eV=W_EV, fano=FANO, field=200.0, reference="accepted NMAX100 diagnostic point; not full transport matrix"):
+    config = json.loads((point_dir / "config.json").read_text())
+    if (config["gas"], config["gas_pressure_bar"]) != (gas, pressure_bar):
+        raise ValueError("response gas or pressure differs from deposits")
     output_dir.mkdir(parents=True, exist_ok=False)
     with (point_dir / "deposit_events.csv").open(newline="") as stream:
         events = list(csv.DictReader(stream))
@@ -239,7 +243,7 @@ def analyze_point(point_dir, layout, diffusion_seed, enc_seed, output_dir,
     sparse = []
     for event in events:
         record, channels = respond_event(event, grouped[event["eventID"]], layout,
-                                         diffusion_seed, enc_seed, ct)
+                                         diffusion_seed, enc_seed, ct, w_eV)
         records.append(record)
         sparse.extend(channels)
     event_fields = ["event_id", "status", "edep_keV", "niel_keV", "eion_keV",
@@ -255,7 +259,6 @@ def analyze_point(point_dir, layout, diffusion_seed, enc_seed, output_dir,
         writer = csv.DictWriter(stream, fieldnames=cell_fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(sparse)
-    config = json.loads((point_dir / "config.json").read_text())
     q = float(config["energy_keV"])
     eligible = [row for row in records if row["status"] == "OK"]
     summary = {
@@ -284,10 +287,10 @@ def analyze_point(point_dir, layout, diffusion_seed, enc_seed, output_dir,
         "steps_sha256": sha256(point_dir / "deposit_steps.csv"),
         "events_sha256": sha256(point_dir / "deposit_events.csv"),
         "layout_sha256": layout["sha256"], "mask_sha256": layout["layout"]["readable_mask"]["sha256"],
-        "transport": {"gas": "Ar", "pressure_bar": pressure_bar, "field_V_per_cm": 200.0,
+        "transport": {"gas": gas, "pressure_bar": pressure_bar, "field_V_per_cm": field,
                       "vd_cm_per_us": vd, "CT_mm_per_sqrt_cm": ct, "CL_mm_per_sqrt_cm": cl,
-                      "reference": "accepted NMAX100 diagnostic point; not full transport matrix"},
-        "W_eV": W_EV, "F": FANO, "ENC_e_rms": ENC,
+                      "reference": reference},
+        "W_eV": w_eV, "F": fano, "ENC_e_rms": ENC,
         "region": {"fraction": REGION_FRACTION, "denominator": "n_e_primary",
                    "proxy": "noiseless realized electron counts, not analytic qbar integration"},
         "seeds": {"diffusion": diffusion_seed, "enc": enc_seed},
