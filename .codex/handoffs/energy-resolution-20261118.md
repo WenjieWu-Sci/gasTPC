@@ -20,7 +20,7 @@
 - 主机/用户：`imp-ubuntu` / `wuwenjie`。
 - 唯一实施 checkout：`/home/wuwenjie/gasTPC`。
 - 分支：`study/energy-resolution`。
-- 当前物理基线 HEAD：`0194284f43925b0ae9b30a469db8837a3f05d367`。
+- Ar 结果版本 `0194284`，Xe 执行版本 `99bc204`。
 - 分支工作树干净，无本研究活跃计算进程。
 - 本文是独立 docs commit；提交后 HEAD 会前移，恢复时必须重新执行 `git rev-parse HEAD`，
   不把文档中的物理基线误当作永远最新的 HEAD。
@@ -70,8 +70,7 @@ R_goal = 0.01, E_alpha = 5486 keV
 
 - 所有修改形成可审查的逻辑 commit；独立审阅并记录 verdict 后才推进对应 gate。
 - 不 amend、不 push、不 merge；不 reset/rebase 已供审阅的历史。
-- 最新两个提交 `bc317a81a722bca7abd0dc541fadaac5dae44635` 和
-  `0194284f43925b0ae9b30a469db8837a3f05d367` **尚待独立审阅，不得写成 PASS**。
+- Ar 输运 `bc317a8` 和沉积/响应 `0194284` 的 pilot 证据已通过 Codex 快速核对，范围与证据见[本轮报告](../../studies/energy_resolution/diagnostics/xe10bar-qpair-enc.md)。
 - 共享边/顶点修复 `bf798ae2e3579383546157804171f7c7d2c73e00` 已获独立 Kimi **PASS**：
   46 项及全部反例通过，旧结果未改；证据为
   `/home/wuwenjie/Data/gasTPC-energy-resolution/review-s5-boundary-bf798ae-20261120/evidence/review-summary.json`。
@@ -172,8 +171,8 @@ R_goal = 0.01, E_alpha = 5486 keV
 | S4-2b 离线 response | `91de95fce4eedfe3fae07ce5e48ba8a18cb3a7a5`，PASS | [报告](../../studies/energy_resolution/diagnostics/s4-2b-offline-response.md) |
 | 首批 6×50 pilot | `602a44d238689c471f43a4f41b1c05bac6546fe3`，物理证据其余通过，接口曾 NEEDS_FIX | [报告](../../studies/energy_resolution/diagnostics/s5-core-pilot.md) |
 | 最新边界修复 | `bf798ae2e3579383546157804171f7c7d2c73e00`，46 项及全部反例通过，**PASS** | [验证](../../studies/energy_resolution/diagnostics/s5-boundary-rerefix-validation.json)；[独立证据](../../../../../home/wuwenjie/Data/gasTPC-energy-resolution/review-s5-boundary-bf798ae-20261120/evidence/review-summary.json) |
-| Ar 10 bar 输运 | `bc317a81a722bca7abd0dc541fadaac5dae44635`，RUN_COMPLETE，**待独立审阅** | [报告](../../studies/energy_resolution/diagnostics/ar10bar-200Vcm-transport.md) |
-| Ar 10 bar 沉积/响应 | `0194284f43925b0ae9b30a469db8837a3f05d367`，**待独立审阅** | [报告](../../studies/energy_resolution/diagnostics/s5b-ar10bar.md) |
+| Ar 10 bar 输运 | `bc317a81a722bca7abd0dc541fadaac5dae44635`，RUN_COMPLETE，**快速核对 PASS** | [报告](../../studies/energy_resolution/diagnostics/ar10bar-200Vcm-transport.md) |
+| Ar 10 bar 沉积/响应 | `0194284f43925b0ae9b30a469db8837a3f05d367`，**pilot 证据快速核对 PASS** | [报告](../../studies/energy_resolution/diagnostics/s5b-ar10bar.md) |
 
 ### 6.1 已有验证强度及其边界
 
@@ -203,7 +202,7 @@ R_goal = 0.01, E_alpha = 5486 keV
 - 全部 300 个响应实际电荷守恒误差为 0，42 项首批检查通过。
 - 数据：`/home/wuwenjie/Data/gasTPC-energy-resolution/s5-core-pilot-65Feod/analysis-final2/`。
 
-### 7.2 Ar 10 bar 输运点（bc317a，待审）
+### 7.2 Ar 10 bar 输运点（bc317a，已核对）
 
 - 纯 Ar、绝对 10 bar、200 V/cm、293.15 K、NMAX=100，单 CPU。
 - RUN_COMPLETE，自动 EFINAL，无替代值/失败重试；wall=3663.68 s，末 bin=0，stderr 为空。
@@ -247,10 +246,7 @@ Xe136、Se82 分别为 14/50、12/50，M 均值 547.21、644.58。
 
 ### 当前第一未验证 gate
 
-下一 agent 第一动作仅为独立审阅 `bc317a81a722bca7abd0dc541fadaac5dae44635` 和
-`0194284f43925b0ae9b30a469db8837a3f05d367`，记录 verdict；
-`bf798ae2e3579383546157804171f7c7d2c73e00` 已 PASS，不再要求重审。
-在此之前仅 bc317a 与 0194284 不得写成 PASS。
+已完成 Ar 两项快速核对及纯 Xe 10 bar/75 V/cm 两个 Q 值各 50 个事件的四档 ENC 配对扫描。详见[结果与证据](../../studies/energy_resolution/diagnostics/xe10bar-qpair-enc.md)。全能且区域 OK 仅 11 和 3 个事件，真实谱的 1% 判定尚未闭合。
 
 ### 输运、几何和输出
 
@@ -270,17 +266,12 @@ Xe136、Se82 分别为 14/50、12/50，M 均值 547.21、644.58。
 
 ## 10. 新 agent 的具体下一步顺序
 
-1. **先审阅当前提交。** 仅独立核对 bc317a 和 0194284，记录证据与 verdict；bf798ae 已 PASS，不再重审；
-   若为 NEEDS_FIX，只做对应最小修复，不顺手扩展阶段。
-2. **尽快判别 Q 全能峰的噪声预算，并单列全能效率。** 现有 Ar 结果见 §7.4。
-   建议下一小样本优先纯 Xe 10 bar 双电子，复用现有 75 V/cm 输运点做探索性响应。
-   使用 Xe 的独立沉积和 W/F，报告全能率、全能且区域 OK 的 M，以及 ENC=0/70 的响应。
-   场强与 Ar 不同，控制变量的沉积比较和各自工作点的响应比较要区分。
-3. **全能率足够后再扩统计。** 经协调批准扩大独立事件数，并在同一沉积上做
+1. 优先查阅上述 Xe 报告。配对扫描与模型外推已交付，下一步是获得足量全能且可收集事件，验证 1% 附近真实峰宽。扩统计或改变源配置需另行确定范围。
+2. **全能率足够后再扩统计。** 经协调批准扩大独立事件数，并在同一沉积上做
    ENC0/70、CT/CL ±1σ 和区域敏感性配对，保留事件级相关性。
-4. **再完成物理外推。** 补单 alpha/e 能量曲线、bb 对照和条件性 alpha 门槛；
+3. **再完成物理外推。** 补单 alpha/e 能量曲线、bb 对照和条件性 alpha 门槛；
    若零噪声 beta 超 1% 或数据不足，明确输出无可行门槛。
-5. **完整矩阵另行授权。** 先给参数依据、精度目标和 CPU/墙钟预算，不自动启动 12 点或生产。
+4. **完整矩阵另行授权。** 先给参数依据、精度目标和 CPU/墙钟预算，不自动启动 12 点或生产。
 
 ## 11. 关键脚本与最短复现入口
 

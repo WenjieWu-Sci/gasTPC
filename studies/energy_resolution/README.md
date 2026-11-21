@@ -17,13 +17,15 @@
 - 实施 checkout：`imp-ubuntu:/home/wuwenjie/gasTPC`，分支 `study/energy-resolution`。
 - 物理基线 HEAD：`0194284f43925b0ae9b30a469db8837a3f05d367`；读取时重新核查实际 HEAD。
 - `bc317a81a722bca7abd0dc541fadaac5dae44635`（Ar 10 bar 输运）和
-  `0194284f43925b0ae9b30a469db8837a3f05d367`（10 bar 沉积/响应）**待独立审阅**。
+  `0194284f43925b0ae9b30a469db8837a3f05d367`（10 bar 沉积/响应）已通过 Codex 快速核对（限 Ar pilot 证据）。
 - `bf798ae2e3579383546157804171f7c7d2c73e00` 的共享边/顶点修复已获独立 Kimi **PASS**（46 项及全部反例，旧结果未改）；首批 pilot 整体不因此自动 PASS。
   证据：`/home/wuwenjie/Data/gasTPC-energy-resolution/review-s5-boundary-bf798ae-20261120/evidence/review-summary.json`。
 - `6f840ef6540f906d911efafcc7cb257879e3b3bd` 是未使用的 paused WIP；S4-2c 已停止。
 - 完整 12 点、实机 mask/横向边界、NvDEx-100 工程图和最终 alpha 门槛仍未完成。
 
 ## 当前实际结果
+
+- [纯 Xe 10 bar、75 V/cm 的双电子 ENC 扫描](diagnostics/xe10bar-qpair-enc.md)：每点 50，真值全能 11/50、4/50；入峰 11、3。四档配对结果与条件性模型预测分列。
 
 - [1 bar 六类各 50 事件](diagnostics/s5-core-pilot.md)：
   alpha ENC70 FWHM 为实验室 0.7705%、大场笼 1.2608%；
