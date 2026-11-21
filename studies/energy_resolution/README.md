@@ -64,4 +64,4 @@
 
 先核查 HEAD、工作树、活跃进程和输入 manifest/hash，再阅读对应报告。
 未经批准不安装依赖、不扩 500、不启动完整矩阵或正式生产；
-所有修改形成逻辑 commit，经独立 Kimi 审阅后推进，不 amend/push/merge。
+由 Codex 接手，所有修改形成逻辑 commit，经独立审阅后推进，不 amend/push/merge。
