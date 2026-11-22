@@ -51,6 +51,8 @@ def run_point(point, args):
         "random_seed": point["random_seed"], "ionization_seed": point["ionization_seed"],
         "source_mode": point["source_mode"], "source_epsilon_mm": 1.0,
     }
+    if point.get("retain_out_of_domain_deposits"):
+        config["retain_out_of_domain_deposits"] = True
     if "bb_isotope" in point:
         config["bb_isotope"] = point["bb_isotope"]
     config_path = directory / "config.json"

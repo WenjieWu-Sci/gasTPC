@@ -81,7 +81,7 @@ EventIonization IonizationModel::ComputeEventElectrons(
         total = static_cast<long long>(mean);
     } else {
         if (!EventGaussianDomain(mean, fGas.fanoFactor))
-            throw std::runtime_error(
+            throw IonizationDomainError(
                 "EventIonization: positive total outside declared Gaussian domain "
                 "(mean>=1000, F*mean>=100, mean>=100*F)");
         // Same Gaussian-round/clamp kernel as the legacy diagnostic, but called

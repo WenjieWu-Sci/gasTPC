@@ -36,7 +36,7 @@ def collect(directory):
         batch += 1
         count = min(100, max(1, 1000-accepted))
         point = dict(POINTS[5], id=f"batch-{batch:04d}", source_mode="bb0nu_volume",
-                     random_seed=31000000+batch, ionization_seed=32000000+batch)
+                     retain_out_of_domain_deposits=True, random_seed=31000000+batch, ionization_seed=32000000+batch)
         manifest = run_point(point, SimpleNamespace(output_root=directory,events=count,pressure_bar=10.,
                              gas="Se82F6",executable=ROOT/"build/gasTPC",timeout=600))
         out = directory/point["id"]

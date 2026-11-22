@@ -188,6 +188,8 @@ void RunAction::FillEvent(int eventID, const std::vector<TPCHit>& hits,
         surviving += h.nElectrons;
     }
 
+    const bool ionizationValid = primary >= 0;
+    if (!ionizationValid) primary = surviving = -1; // unavailable sentinel
     if (fRecordSteps) {
         for (const auto& h : hits) {
             fSteps << eventID                    << ','
@@ -295,8 +297,10 @@ void RunAction::FillEvent(int eventID, const std::vector<TPCHit>& hits,
     }
     fNEvents++;
     fTotalHits += static_cast<long long>(hits.size());
-    fTotalElectrons += surviving;
-    fTotalPrimaryElectrons += primary;
+    if (ionizationValid) {
+        fTotalElectrons += surviving;
+        fTotalPrimaryElectrons += primary;
+    }
     fTotalEdepKeV += edep;
     fTotalNielKeV += niel;
     fTotalEionKeV += eion;

@@ -11,6 +11,11 @@
 #include <cstdint>
 #include <vector>
 #include <random>
+#include <stdexcept>
+
+struct IonizationDomainError : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
 
 /// Event-level integer allocation. primary is before attachment; surviving is after.
 struct EventIonization {

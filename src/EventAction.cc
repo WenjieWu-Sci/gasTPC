@@ -3,6 +3,7 @@
 
 #include "EventAction.hh"
 #include "RunAction.hh"
+#include "ConfigManager.hh"
 #include "TPCHit.hh"
 
 #include "G4Event.hh"
@@ -53,8 +54,21 @@ void EventAction::EndOfEventAction(const G4Event* event) {
         eion_eV.push_back(hit.ionizationEnergyDeposit / eV);
         drift_cm.push_back(hit.driftDistance_cm);
     }
-    const auto ionization = fIonizationModel.ComputeEventElectrons(eion_eV, drift_cm);
+    EventIonization ionization;
+    bool ionizationValid = true;
+    try {
+        ionization = fIonizationModel.ComputeEventElectrons(eion_eV, drift_cm);
+    } catch (const IonizationDomainError&) {
+        if (!ConfigManager::Instance().GetBool("retain_out_of_domain_deposits", false)) throw;
+        ionizationValid = false;
+        G4cerr << "[EventAction] ionization_out_of_domain event=" << evtID << G4endl;
+    }
     for (std::size_t i = 0; i < fHits.size(); ++i) {
+        if (!ionizationValid) {
+            fHits[i].nPrimaryElectrons = -1;
+            fHits[i].nElectrons = -1;
+            continue;
+        }
         if (ionization.primary[i] > static_cast<long long>(std::numeric_limits<int>::max()) ||
             ionization.surviving[i] > static_cast<long long>(std::numeric_limits<int>::max()))
             throw std::runtime_error("EventAction: hit electron count exceeds TPCHit int");
