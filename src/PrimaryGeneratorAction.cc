@@ -13,6 +13,7 @@
 
 #include "PrimaryGeneratorAction.hh"
 #include "ConfigManager.hh"
+#include "AlphaBoreGeometry.hh"
 #include "SourceDistributions.hh"
 
 #include <stdexcept>
@@ -111,6 +112,10 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
         // (uniform over solid angle) — sensitivity check for the report's
         // unspecified convention.
         fThetaCosine = cfg.GetBool("cone_theta_cosine", false);
+    } else if (fSourceMode == "cathode_bore_alpha") {
+        fAlphaBore=std::make_unique<AlphaBoreGeometry>(cfg);
+        fPosition=fAlphaBore->source;
+        fDiskRadius=fAlphaBore->diskRadius;
     } else if (fSourceMode == "slit") {
         // Fixed emission point is replaced by disk sampling; keep fPosition as
         // the disk centre (use gun_pos_*_cm as before).
@@ -193,6 +198,18 @@ bool PrimaryGeneratorAction::ThreadsSlit(const G4ThreeVector& point,
 }
 
 void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) {
+    if (fAlphaBore) {
+        G4ThreeVector point,dir;
+        do {
+            point=SampleDiskPoint();
+            dir=G4RandomDirection();
+        } while (dir.z()<=0 || !fAlphaBore->throughFace(point,dir,fAlphaBore->rear) ||
+                                !fAlphaBore->throughFace(point,dir,fAlphaBore->exit));
+        fParticleGun->SetParticlePosition(point);
+        fParticleGun->SetParticleMomentumDirection(dir);
+        fParticleGun->GeneratePrimaryVertex(event);
+        return;
+    }
     if (fSourceMode == "mono_volume" || fSourceMode == "bb0nu_volume") {
         const auto radius = ConfigManager::Instance().GetDouble("tpc_radius_cm", 10.);
         const double r = radius * std::sqrt(G4UniformRand());

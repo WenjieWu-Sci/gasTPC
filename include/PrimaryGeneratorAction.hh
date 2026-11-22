@@ -52,6 +52,8 @@ private:
     double fPhiMin   = 0.0, fPhiMax   = 0.0;
     bool   fThetaCosine = false;
 
+    std::unique_ptr<struct AlphaBoreGeometry> fAlphaBore;
+
     // slit mode
     double        fDiskRadius = 5.0;  // mm (Geant4 units set in ctor)
     G4ThreeVector fSlitCenter;

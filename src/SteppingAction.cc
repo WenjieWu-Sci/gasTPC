@@ -2,6 +2,9 @@
 /// @brief Records ionising deposits inside the TPC drift volume.
 
 #include "SteppingAction.hh"
+#include "G4RunManager.hh"
+#include "G4Event.hh"
+#include <iomanip>
 #include "ConfigManager.hh"
 #include "EventAction.hh"
 #include "TPCHit.hh"
@@ -21,7 +24,14 @@ SteppingAction::SteppingAction(EventAction* eventAction)
     : fEventAction(eventAction),
       fDriftVolumeName("DriftRegion"),
       fDriftGeometry(DriftGeometryFromConfig(ConfigManager::Instance()))
-{}
+{
+    auto& cfg=ConfigManager::Instance();
+    if (cfg.GetString("source_mode","fixed")=="cathode_bore_alpha") {
+        fEntry.open(cfg.GetString("output_file","output")+"_entry.csv");
+        if (!fEntry) throw std::runtime_error("Cannot open primary entry file");
+        fEntry << "eventID,entry_keV,x_mm,y_mm,z_mm\n" << std::setprecision(12);
+    }
+}
 
 void SteppingAction::UserSteppingAction(const G4Step* step) {
     // ---- Check volume ----------------------------------------------------
@@ -32,6 +42,17 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
             ->GetLogicalVolume();
 
     if (vol->GetName() != fDriftVolumeName) return;
+    if (fEntry.is_open() && step->GetTrack()->GetTrackID()==1) {
+        int id=G4RunManager::GetRunManager()->GetCurrentEvent()->GetEventID();
+        if (id!=fLastEntry) {
+            const auto* pre=step->GetPreStepPoint();
+            const auto pt=pre->GetPosition()/mm;
+            fEntry << id << ',' << pre->GetKineticEnergy()/keV << ',' << pt.x()
+                   << ',' << pt.y() << ',' << pt.z() << '\n';
+            fLastEntry=id;
+        }
+    }
+
 
     // ---- Energy deposit --------------------------------------------------
     const G4double edep = step->GetTotalEnergyDeposit();

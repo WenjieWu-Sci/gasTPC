@@ -11,6 +11,7 @@
 #include "DriftGeometry.hh"
 
 #include <string>
+#include <fstream>
 
 class EventAction;
 
@@ -22,6 +23,8 @@ public:
     void UserSteppingAction(const G4Step* step) override;
 
 private:
+    std::ofstream fEntry;
+    int fLastEntry = -1;
     EventAction*   fEventAction;
     std::string    fDriftVolumeName; ///< Logical-volume name to monitor
     DriftGeometry  fDriftGeometry;   ///< active gas surfaces in world cm

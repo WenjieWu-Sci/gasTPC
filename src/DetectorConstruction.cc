@@ -5,6 +5,9 @@
 #include "ConfigManager.hh"
 #include "ElectricField.hh"
 #include "GasEOS.hh"
+#include "AlphaBoreGeometry.hh"
+#include "G4SubtractionSolid.hh"
+#include "G4Transform3D.hh"
 #include "GasMaterialConsistency.hh"
 
 #include "G4Box.hh"
@@ -208,11 +211,28 @@ G4VPhysicalVolume* DetectorConstruction::ConstructBuiltin() {
     // ---- Cathode (copper disk, –Z end) -----------------------------------
     const G4double cathHalf = fCathodeThickness / 2.0;
     auto* cathSolid  = new G4Tubs("Cathode", 0., fTPCRadius, cathHalf, 0., 360. * deg);
-    auto* cathLogic  = new G4LogicalVolume(cathSolid, copper, "Cathode");
-    new G4PVPlacement(nullptr,
-                      G4ThreeVector(0, 0, -halfTPCZ + cathHalf),
-                      cathLogic, "Cathode",
-                      fDriftLogical, false, 0, true);
+    G4LogicalVolume* plate = nullptr;
+    G4ThreeVector plateCenter(0,0,-halfTPCZ+cathHalf);
+    if (ConfigManager::Instance().GetString("source_mode","fixed")=="cathode_bore_alpha") {
+        const AlphaBoreGeometry hole(ConfigManager::Instance());
+        auto* tool = new G4Tubs("BoreTool",0,hole.radius,4*(fCathodeThickness+hole.radius)/hole.axis.z(),0,360*deg);
+        G4RotationMatrix rot;
+        rot.rotateY(hole.axis.theta());
+        rot.rotateZ(hole.axis.phi());
+        const G4Transform3D transform(rot,(hole.rear+hole.exit)*.5-plateCenter);
+        auto* metal = new G4SubtractionSolid("PerforatedCathode",cathSolid,tool,transform);
+        plate = new G4LogicalVolume(cathSolid,gas,"InactiveBoreGas");
+        auto* copperPlate = new G4LogicalVolume(metal,copper,"Cathode");
+        new G4PVPlacement(nullptr,{},copperPlate,"CathodeCopper",plate,false,0,true);
+        // An extra millimetre behind the source avoids emitting on a material boundary.
+        const double depth=hole.gap+mm;
+        auto* gapSolid=new G4Tubs("SourceGap",0,fTPCRadius,depth/2,0,360*deg);
+        auto* gapLogic=new G4LogicalVolume(gapSolid,gas,"InactiveSourceGas");
+        new G4PVPlacement(nullptr,{0,0,-halfTPCZ-depth/2},gapLogic,"SourceGas",worldLogic,false,0,true);
+    } else {
+        plate = new G4LogicalVolume(cathSolid,copper,"Cathode");
+    }
+    new G4PVPlacement(nullptr,plateCenter,plate,"Cathode",fDriftLogical,false,0,true);
 
     // ---- Anode (copper disk, +Z end) -------------------------------------
     const G4double anodeHalf = fAnodeThickness / 2.0;
@@ -232,7 +252,7 @@ G4VPhysicalVolume* DetectorConstruction::ConstructBuiltin() {
 
     auto* cuVis = new G4VisAttributes(G4Colour(0.72, 0.45, 0.20));
     cuVis->SetForceSolid(true);
-    cathLogic->SetVisAttributes(cuVis);
+    plate->SetVisAttributes(cuVis);
     anodeLogic->SetVisAttributes(cuVis);
 
     return worldPhys;
