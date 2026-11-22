@@ -75,7 +75,8 @@ p=/home/wuwenjie/nvdex-tpc-readout-analysis/.venv/bin/python
 # 使用新的目录名，collect 拒绝覆盖已有数据
 d=/home/wuwenjie/Data/gasTPC-energy-resolution/se82f6-reproduction
 base=/home/wuwenjie/Data/gasTPC-energy-resolution/se82f6-890gas-900readout-20261122
-"$p" -m studies.energy_resolution.tools.collect_sef6 "$d" --target 10000 --reuse "$base" --workers 5
+binary=/home/wuwenjie/Data/gasTPC-energy-resolution/se82f6-890gas-900readout-10k-20261122/gasTPC-production
+"$p" -m studies.energy_resolution.tools.collect_sef6 "$d" --target 10000 --reuse "$base" --workers 5 --executable "$binary"
 "$p" -m studies.energy_resolution.tools.analyze_sef6 "$d"
 "$p" -m studies.energy_resolution.tools.plot_sef6 "$d" "$d/spectra.pdf"
 ```

@@ -23,14 +23,14 @@ READOUT_DIAMETER_MM = 900.0
 CONFIG = ROOT / "studies/energy_resolution/config"
 
 def run_batch(args):
-    directory, batch, count = args
+    directory, batch, count, executable = args
     started = time.monotonic()
     accepted = 0
     point = dict(POINTS[5], id=f"batch-{batch:04d}", source_mode="bb0nu_volume",
                  tpc_radius_cm=ACTIVE_RADIUS_MM/10, retain_out_of_domain_deposits=True,
                  random_seed=41000000+batch, ionization_seed=42000000+batch)
     manifest = run_point(point, SimpleNamespace(output_root=directory,events=count,pressure_bar=10.,
-                         gas="Se82F6",executable=ROOT/"build/gasTPC",timeout=600))
+                         gas="Se82F6",executable=executable,timeout=600))
     out = directory/point["id"]
     if manifest["status"] != "COMPLETE":
         raise RuntimeError(f"Deposit batch failed: {out}")
@@ -80,7 +80,7 @@ def reuse_batches(directory, previous, reference):
     return len(batches), old
 
 
-def collect(directory, target, previous, workers):
+def collect(directory, target, previous, workers, executable=ROOT/"build/gasTPC"):
     if target <= 0 or workers <= 0:
         raise ValueError("Positive target and worker count required")
     directory.mkdir(exist_ok=False)
@@ -101,7 +101,7 @@ def collect(directory, target, previous, workers):
                      active_radius_mm=ACTIVE_RADIUS_MM, active_length_mm=1600., readout_diameter_mm=READOUT_DIAMETER_MM,
                      mask_sha256=sha256(mask), CT_mm_sqrt_cm=CT, K0_cm2_Vs=[.444,.430],
                      ion_v_cm_s=[k*1.01325/10*T/273.15*FIELD for k in (.444,.430)],
-                     layout_sha256=layout["sha256"], binary_sha256=sha256(ROOT/"build/gasTPC"),
+                     layout_sha256=layout["sha256"], binary_sha256=sha256(executable),
                      commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip())
     accepted = generated = full = batch = 0
     reference["target_selected"] = target
@@ -124,7 +124,7 @@ def collect(directory, target, previous, workers):
             while budget:
                 count = min(100, budget)
                 batch += 1
-                jobs.append((directory, batch, count))
+                jobs.append((directory, batch, count, executable))
                 budget -= count
             for job, (count, truth, keep, elapsed) in zip(jobs,pool.map(run_batch,jobs)):
                 generated += count
@@ -139,5 +139,7 @@ if __name__ == "__main__":
     parser.add_argument("--target",type=int,default=1000)
     parser.add_argument("--reuse",type=Path)
     parser.add_argument("--workers",type=int,default=1)
+    parser.add_argument("--executable",type=Path,default=ROOT/"build/gasTPC",
+                        help="Use the identical simulation binary when extending saved batches")
     args=parser.parse_args()
-    collect(args.output.resolve(),args.target,args.reuse.resolve() if args.reuse else None,args.workers)
+    collect(args.output.resolve(),args.target,args.reuse.resolve() if args.reuse else None,args.workers,args.executable.resolve())
