@@ -85,25 +85,24 @@ def plot(f,basename):
     x=f.ENC_e_RMS.to_numpy()
     for name,marker in [("double","o"),("single","s")]:
         color=COLORS[name]
-        ax.plot(x,f[name+"_FWHM_pct"],color=color,marker=marker,ms=4,mfc="white",
-                label=name.capitalize()+" electron · spectrum")
+        ax.plot(x,f[name+"_noise_averaged_peak_pct"],color=color,marker=marker,ms=4,mfc="white",
+                label=name.capitalize()+" electron · noise-averaged FWHM")
         ax.plot(x,f[name+"_channel_theory_pct"],color=color,ls="--",lw=1.8,
-                label=name.capitalize()+" electron · theory")
+                label=name.capitalize()+" electron · channel theory")
     ax.axhline(1,color=".45",lw=.85,ls=":")
     ax.legend(frameon=False,loc="upper left",fontsize=9.6)
     ax.set(ylabel="Energy resolution (%)",ylim=(0,None))
     diff.axhline(0,color=".45",ls=":",lw=.85)
-    diff.fill_between(x,f.diff_low95_pp,f.diff_high95_pp,color=".55",alpha=.22,lw=0)
-    diff.plot(x,f.single_minus_double_pp,"o-",ms=3,color="#342B43",label="Spectrum (pointwise 95% CI)")
-    diff.plot(x,f.single_channel_theory_pct-f.double_channel_theory_pct,"--",color="#008064",label="Channel theory")
-    diff.plot(x,f.single_noise_averaged_peak_pct-f.double_noise_averaged_peak_pct,":",lw=2.4,color="#9D457F",
-              label="Noise-averaged peak FWHM")
-    diff.legend(frameon=False,fontsize=8.8,loc="lower left")
+    diff.plot(x,f.single_noise_averaged_peak_pct-f.double_noise_averaged_peak_pct,"o-",
+              ms=3.5,color="#704E79",label="Noise-averaged FWHM")
+    diff.plot(x,f.single_channel_theory_pct-f.double_channel_theory_pct,"--",color="#008064",
+              label="Channel theory")
+    diff.legend(frameon=False,fontsize=9,loc="upper left")
     diff.set(xlabel="Single-channel ENC (e⁻ RMS)",ylabel="Single − double\n(percentage points)",xlim=(-3,163))
     for a in [ax,diff]:
         a.grid(axis="y",alpha=.15)
     fig.suptitle("SeF₆ at 2997.9 keV  |  10,000 selected events per sample")
-    ax.set_title("Direct main-peak FWHM and Gaussian-equivalent Fano + channel-noise prediction",fontsize=10)
+    ax.set_title("Peak FWHM after averaging over electronics noise at fixed event charge and channel count",fontsize=10)
     for ext in [".png",".pdf"]:
         fig.savefig(basename.with_suffix(ext),dpi=150)
     plt.close(fig)
