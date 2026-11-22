@@ -55,6 +55,10 @@ def run_point(point, args):
         config["retain_out_of_domain_deposits"] = True
     if "bb_isotope" in point:
         config["bb_isotope"] = point["bb_isotope"]
+    if point["source_mode"] == "cathode_bore_alpha":
+        for key in ("gun_pos_x_cm","gun_pos_y_cm","source_gap_mm","source_disk_diameter_mm",
+                    "slit_hole_diameter_mm","slit_tilt_deg","slit_tilt_azimuth_deg"):
+            config[key] = point[key]
     config_path = directory / "config.json"
     config_path.write_text(json.dumps(config, indent=2) + "\n")
     macro_path = directory / "run.mac"
@@ -83,7 +87,7 @@ def run_point(point, args):
     if result.get("returncode") == 0 and result["completed_events"] == args.events and steps.exists():
         result["status"] = "COMPLETE"
     for name in ("deposit_steps.csv", "deposit_events.csv", "deposit_summary.csv", "deposit_primaries.csv",
-                 "deposit_bb_candidates.csv", "stdout.log", "stderr.log"):
+                 "deposit_bb_candidates.csv", "deposit_entry.csv", "stdout.log", "stderr.log"):
         path = directory / name
         if path.exists():
             result.setdefault("output_sha256", {})[name] = sha256(path)
