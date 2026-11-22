@@ -65,8 +65,8 @@ def initialize_worker(layout_path, mask):
 
 def reuse_batches(directory, previous, reference):
     old_reference = json.loads((previous/"reference.json").read_text())
-    for key in old_reference:
-        if key != "commit" and old_reference[key] != reference[key]:
+    for key, expected in reference.items():
+        if key not in {"commit","target_selected","workers"} and old_reference.get(key) != expected:
             raise ValueError(f"Parent campaign mismatch: {key}")
     old = json.loads((previous/"results.json").read_text())
     if old["paired_sha256"] != sha256(previous/"paired.csv"):

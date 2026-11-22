@@ -45,12 +45,18 @@ def run(directory):
     source = []
     ids = set()
     seeds = set()
+    raw_batches = set()
     unavailable = full = generated = 0
     for b in sorted(directory.glob("batch-*")):
+        assert b.resolve() not in raw_batches
+        raw_batches.add(b.resolve())
         manifest = json.loads((b/"manifest.json").read_text())
         batch = int(b.name.split("-")[1])
         assert manifest["status"]=="COMPLETE"
         config = manifest["config"]
+        assert config["random_seed"] == 41000000+batch and config["ionization_seed"] == 42000000+batch
+        assert sha256(b/"config.json") == manifest["config_sha256"]
+        assert json.loads((b/"config.json").read_text()) == config
         assert config["tpc_radius_cm"]*10 == ACTIVE_RADIUS_MM
         assert abs(config["tpc_length_cm"]-config["anode_thickness_cm"]-config["cathode_thickness_cm"]-160)<1e-8
         assert all(sha256(b/name)==h for name,h in manifest["output_sha256"].items())
@@ -142,7 +148,8 @@ def run(directory):
                  design_gaussian_pct=cdr(m.mean(),enc))
     thresholds=np.array([crossing(sample) for sample in boot])
     source=np.array(source)
-    result=dict(active_radius_mm=ACTIVE_RADIUS_MM,readout_summary=layout["summary"],
+    result=dict(reused_selected=reused["selected"] if reused else 0,
+                batch_count=len(raw_batches),active_radius_mm=ACTIVE_RADIUS_MM,readout_summary=layout["summary"],
                 layout_sha256=layout["layout_sha256"],boundary_checks=boundary_checks,
                 max_vertex_radius_mm=ACTIVE_RADIUS_MM*np.sqrt(source[:,0].max()),active_length_mm=1600.,generated=generated,truth_full=full,selected=len(m),out_of_domain=unavailable,
                 uniform_vertex_ks_p=[kstest(source[:,j],"uniform").pvalue for j in (0,1)],

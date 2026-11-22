@@ -13,7 +13,8 @@ def plot(directory, output):
     base=np.array([float(s["qhat0"])*W for s in records])
     noise=np.array([float(s["noise_sum"])*W/70 for s in records])
     fig, (left,right)=plt.subplots(1,2,figsize=(10.4,4.45),layout="constrained")
-    fig.suptitle("⁸²SeF₆   ·   890 mm active diameter   ·   900 mm readout   ·   1600 mm drift")
+    fig.suptitle(f"⁸²SeF₆   ·   {len(records):,} selected events   ·   "
+                 "890 mm active diameter   ·   900 mm readout   ·   1600 mm drift")
     points=r["points"]
     for enc,color in zip([0,30,75,90],["#24384a","#0072b2","#d55e00","#009e73"]):
         p=next(row for row in points if row["enc"]==enc)
