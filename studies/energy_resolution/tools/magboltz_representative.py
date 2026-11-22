@@ -26,6 +26,10 @@ POINTS = {
 }
 
 
+for gas, gas_id in (("Ne", 5), ("Ar", 2), ("Xe", 7)):
+    for pressure in (.5, 1., 2., 5., 10.):
+        POINTS[f"{gas}-{pressure:g}bar-75Vcm"] = dict(gas=gas, gas_id=gas_id, pressure_bar=pressure, field_V_per_cm=75.)
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -65,7 +69,7 @@ def conditions() -> dict:
             "E_over_N_Td": field / n_per_cm3 / 1e-17,
             "NMAX": 10,
             "real_collisions": 10 * 40000000,
-            "gas_database_revision": {"Ar": "2014", "Xe": "2013"}[point["gas"]],
+            "gas_database_revision": {"Ne": "2013", "Ar": "2014", "Xe": "2013"}[point["gas"]],
         }
     return {
         "schema": "s1-magboltz-representative-v1",
