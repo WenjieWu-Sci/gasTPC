@@ -217,7 +217,10 @@ void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) {
         double oldEnergy, x, y, z, dx, dy, dz;
         if (!(row >> sourceId >> oldEnergy >> x >> y >> z >> dx >> dy >> dz))
             throw std::runtime_error("Invalid alpha exit phase-space row");
-        fParticleGun->SetParticlePosition(G4ThreeVector(x,y,z)*mm);
+        // At the boundary an outward direction would initialize inside the copper/bore.
+        // Start that ray one nanometre on the active-gas side of its recorded surface.
+        const double surfaceOffset = dz < 0 ? 1.e-6 : 0.;
+        fParticleGun->SetParticlePosition(G4ThreeVector(x,y,z+surfaceOffset)*mm);
         fParticleGun->SetParticleMomentumDirection(G4ThreeVector(dx,dy,dz));
         fParticleGun->GeneratePrimaryVertex(event);
         return;

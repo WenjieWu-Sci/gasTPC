@@ -41,19 +41,28 @@ def point(task):
     arch=json.loads((old/"manifest.json").read_text())
     cfg=arch["config"]
     assert arch["status"]=="COMPLETE" and cfg==json.loads((old/"config.json").read_text())
-    hit=simulate(capture,cfg,arch["completed_events"])
+    if (capture/"manifest.json").exists():
+        manifest=json.loads((capture/"manifest.json").read_text())
+        assert manifest["status"]=="COMPLETE" and manifest["completed_events"]==arch["completed_events"]
+        assert manifest["config"]==dict(cfg,output_file=str(capture/"deposit"),record_entry_direction=True)
+        assert sha256(capture/"deposit_entry.csv")==manifest["output_sha256"]["deposit_entry.csv"]
+        hit=pd.read_csv(capture/"deposit_entry.csv")
+    else:
+        hit=simulate(capture,cfg,arch["completed_events"])
     for f in ["deposit_events.csv","deposit_primaries.csv","deposit_steps.csv"]:
         assert sha256(capture/f)==arch["output_sha256"][f], (name,f)
     old_entry=pd.read_csv(old/"deposit_entry.csv")
     np.testing.assert_array_equal(hit.eventID,old_entry.eventID)
     np.testing.assert_allclose(hit[old_entry.columns],old_entry,atol=1e-7,rtol=0)
-    assert hit.eventID.is_unique and (hit.dir_z>0).all()
+    assert hit.eventID.is_unique
     np.testing.assert_allclose(np.linalg.norm(hit[PHASE[3:]],axis=1),1.,atol=1e-12,rtol=0)
     print(name,"verified original assembly",len(hit),flush=True)
     control=simulate(replay,dict(cfg,alpha_exit_file=str(capture/"deposit_entry.csv")),len(hit))
     np.testing.assert_array_equal(control.eventID,np.arange(len(hit)))
     np.testing.assert_allclose(control.entry_keV,5486.,atol=1e-8,rtol=0)
-    np.testing.assert_allclose(control[PHASE],hit[PHASE],atol=1e-8,rtol=0)
+    launch=hit[PHASE].copy()
+    launch.loc[launch.dir_z<0,"z_mm"]+=1.e-6
+    np.testing.assert_allclose(control[PHASE],launch,atol=1e-8,rtol=0)
     mapping=pd.DataFrame(dict(replay_event=control.eventID,assembly_event=hit.eventID))
     mapping.to_csv(replay/"source-event-map.csv",index=False)
     tr=Path(row["transport"])
