@@ -100,7 +100,14 @@ def run(directory):
             if r["status"]=="OK":
                 assert int(r["primary"])-sum(int(r[k]) for k in ("outside","unreadable","unselected_readable"))==float(r["qhat0"])
                 selected.append(dict(batch=batch,**r))
-    assert len(selected)==1000
+    assert len(selected) == reference.get("target_selected",1000)
+    assert len({(r["batch"],r["event_id"]) for r in selected}) == len(selected)
+    reused = reference.get("reused")
+    if reused:
+        original = Path(reused["path"])/"paired.csv"
+        assert sha256(original) == reused["paired_sha256"]
+        normalized = [{k:str(v) for k,v in r.items()} for r in selected[:reused["selected"]]]
+        assert normalized == rows(original)
     with (directory/"paired.csv").open("w") as f:
         writer=csv.DictWriter(f,fieldnames=list(selected[0]))
         writer.writeheader()
