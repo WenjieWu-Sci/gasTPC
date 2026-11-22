@@ -18,7 +18,7 @@ def simulate(spec):
     phi=math.degrees(math.atan2(ty-y,tx-x))
     point=dict(POINTS[0],id=f"{gas}-{pressure:g}bar",source_mode="cathode_bore_alpha",
                gun_pos_x_cm=x/10,gun_pos_y_cm=y/10,slit_tilt_azimuth_deg=phi,
-               slit_tilt_deg=30.,source_gap_mm=1.,source_disk_diameter_mm=10.,
+               slit_tilt_deg=30.,source_gap_mm=0.,source_disk_diameter_mm=10.,
                slit_hole_diameter_mm=.5,tpc_radius_cm=10.,retain_out_of_domain_deposits=True,
                random_seed=61000000+index,ionization_seed=62000000+index)
     args=SimpleNamespace(output_root=root,events=n,pressure_bar=pressure,gas=gas,
@@ -29,7 +29,7 @@ def simulate(spec):
         raise RuntimeError(str(path))
     prim=list(csv.DictReader((path/"deposit_primaries.csv").open()))
     assert len(prim)==n and all(int(r["pdg"])==1000020040 and float(r["kinetic_keV"])==5486 and
-            float(r["dir_z"])>0 and abs(float(r["z0_mm"])+67)<.001 for r in prim)
+            float(r["dir_z"])>0 and abs(float(r["z0_mm"])+66)<.001 for r in prim)
     assert all(math.hypot(float(r["x0_mm"])-x,float(r["y0_mm"])-y)<5.001 for r in prim)
     log=(path/"stdout.log").read_text()
     assert f"material={gas}Gas" in log and "active_L_cm=13" in log and "Overlap is detected" not in log

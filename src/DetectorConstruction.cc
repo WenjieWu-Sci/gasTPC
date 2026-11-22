@@ -224,11 +224,13 @@ G4VPhysicalVolume* DetectorConstruction::ConstructBuiltin() {
         plate = new G4LogicalVolume(cathSolid,gas,"InactiveBoreGas");
         auto* copperPlate = new G4LogicalVolume(metal,copper,"Cathode");
         new G4PVPlacement(nullptr,{},copperPlate,"CathodeCopper",plate,false,0,true);
-        // An extra millimetre behind the source avoids emitting on a material boundary.
-        const double depth=hole.gap+mm;
-        auto* gapSolid=new G4Tubs("SourceGap",0,fTPCRadius,depth/2,0,360*deg);
-        auto* gapLogic=new G4LogicalVolume(gapSolid,gas,"InactiveSourceGas");
-        new G4PVPlacement(nullptr,{0,0,-halfTPCZ-depth/2},gapLogic,"SourceGas",worldLogic,false,0,true);
+        if (hole.gap > 0) {
+            // An extra millimetre behind the source avoids emitting on a material boundary.
+            const double depth=hole.gap+mm;
+            auto* gapSolid=new G4Tubs("SourceGap",0,fTPCRadius,depth/2,0,360*deg);
+            auto* gapLogic=new G4LogicalVolume(gapSolid,gas,"InactiveSourceGas");
+            new G4PVPlacement(nullptr,{0,0,-halfTPCZ-depth/2},gapLogic,"SourceGas",worldLogic,false,0,true);
+        }
     } else {
         plate = new G4LogicalVolume(cathSolid,copper,"Cathode");
     }
