@@ -2,12 +2,11 @@
 import argparse
 import csv
 import json
-from collections import Counter
+from itertools import groupby
 from pathlib import Path
 
-import numpy as np
 from studies.energy_resolution.pilot_response import load_layout, respond_event, sha256
-from studies.energy_resolution.tools.sef6_enc_channel_model import mixture_width
+
 
 Q = 5486.
 ENC = (0, 30, 78)
@@ -33,41 +32,38 @@ def reconstruct(point, layout_file, extract, diffusion_seed, enc_seed):
     with (point/"deposit_events.csv").open() as stream:
         events=list(csv.DictReader(stream))
     assert [int(e["eventID"]) for e in events]==list(range(manifest["completed_events"]))
-    full={e["eventID"]:e for e in events if abs(float(e["edep_total_keV"])-Q)<=Q*.001}
-    records=[]
-    def process(key,steps):
-        if key in full:
-            r,_=respond_event(full[key],steps,layout,diffusion_seed,enc_seed,ct,w,batch_assignment=True)
-            assert r["conservation_error"]==0
-            records.append(r)
-    from itertools import groupby
+    with (point/"deposit_entry.csv").open() as stream:
+        entries = {r["eventID"]: float(r["entry_keV"]) for r in csv.DictReader(stream)}
+    records = {}
+    for event in events:
+        key = event["eventID"]
+        entry = entries.get(key)
+        edep = float(event["edep_total_keV"])
+        status = "NO_ENTRY" if entry is None else "NO_VALID_IONIZATION"
+        records[key] = dict(event_id=int(key), entry_keV=entry, edep_keV=edep,
+                            absolute_full=int(abs(edep-Q) <= .001*Q),
+                            residual_full=int(entry is not None and entry > 0 and abs(edep-entry) <= .001*entry),
+                            status=status, primary=int(event["n_e_primary_total"]), readable_fraction=None,
+                            M_hit=None, M=None, qhat0=None)
     with (point/"deposit_steps.csv").open() as stream:
-        for key,group in groupby(csv.DictReader(stream),key=lambda r:r["eventID"]):
-            if key in full:
-                process(key,list(group))
-    assert [int(key) for key in full] == [r["event_id"] for r in records]
-    with (point/"full-response.csv").open("w") as stream:
-        keys=["event_id","status","edep_keV","eion_keV","primary","outside","unreadable","unselected_readable","M","qhat0"]
-        writer=csv.DictWriter(stream,fieldnames=keys,extrasaction="ignore")
+        for key, group in groupby(csv.DictReader(stream), key=lambda r:r["eventID"]):
+            row = records[key]
+            if row["entry_keV"] is None or row["primary"] <= 0:
+                continue
+            r, _ = respond_event(events[int(key)], list(group), layout, diffusion_seed, enc_seed, ct, w,
+                                 batch_assignment=True, record_occupancy=True)
+            assert r["conservation_error"] == 0
+            row.update(status=r["status"], M_hit=r["M_hit"], qhat0=r["qhat0"],
+                       M=r["M"] if r["status"]=="OK" else None,
+                       readable_fraction=1-(r["outside"]+r["unreadable"])/r["primary"])
+    with (point/"phase2-response.csv").open("w") as stream:
+        writer=csv.DictWriter(stream,fieldnames=next(iter(records.values())).keys())
         writer.writeheader()
-        writer.writerows(records)
-    selected=[r for r in records if r["status"]=="OK"]
-    M=np.array([r["M"] for r in selected])
-    base=np.array([r["qhat0"]*w/1000 for r in selected])
-    widths={}
-    for enc in ENC:
-        widths[enc]=None
-        if len(base)>=2 and base.std()>0:
-            try:
-                widths[enc]=mixture_width(base,np.sqrt(M)*w*enc/1000)
-            except AssertionError:
-                pass  # Multiple half-height intervals do not define one peak width.
-    summary=dict(gas=gas,pressure_bar=cfg["gas_pressure_bar"],generated=len(events),full=len(full),
-                 collected=len(selected),width_pct=widths,mean_M=float(M.mean()) if len(M) else None,
-                 M_counts=dict(sorted(Counter(r["M"] for r in selected).items())),
-                 transport_sha256=sha256(extract),layout_sha256=layout["sha256"],ct_mm_sqrt_cm=ct,
-                 ct_error_pct=tr["converted"]["CT_error_percent"],diffusion_seed=diffusion_seed,
-                 mean_full_readable_charge_fraction=(float(np.mean([(r["primary"]-r["outside"]-r["unreadable"])/r["primary"] for r in records])) if records else None))
+        writer.writerows(records.values())
+    summary=dict(gas=gas, pressure_bar=cfg["gas_pressure_bar"], generated=len(events), entered=len(entries),
+                 transport_sha256=sha256(extract), layout_sha256=layout["sha256"], ct_mm_sqrt_cm=ct,
+                 ct_error_pct=tr["converted"]["CT_error_percent"], diffusion_seed=diffusion_seed,
+                 output_sha256=sha256(point/"phase2-response.csv"))
     (point/"response-summary.json").write_text(json.dumps(summary,indent=2)+"\n")
     return summary
 
