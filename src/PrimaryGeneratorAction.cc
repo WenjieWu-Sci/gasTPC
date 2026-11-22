@@ -17,6 +17,7 @@
 #include "SourceDistributions.hh"
 
 #include <stdexcept>
+#include <algorithm>
 
 #include "G4Event.hh"
 #include "G4RandomDirection.hh"
@@ -113,6 +114,14 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
         // unspecified convention.
         fThetaCosine = cfg.GetBool("cone_theta_cosine", false);
     } else if (fSourceMode == "cathode_bore_alpha") {
+        const auto replay = cfg.GetString("alpha_exit_file", "");
+        if (!replay.empty()) {
+            fAlphaExit.open(replay);
+            std::string header;
+            if (!std::getline(fAlphaExit, header) ||
+                header != "eventID,entry_keV,x_mm,y_mm,z_mm,dir_x,dir_y,dir_z")
+                throw std::runtime_error("Invalid alpha exit phase-space header");
+        }
         fAlphaBore=std::make_unique<AlphaBoreGeometry>(cfg);
         fPosition=fAlphaBore->source;
         fDiskRadius=fAlphaBore->diskRadius;
@@ -198,6 +207,21 @@ bool PrimaryGeneratorAction::ThreadsSlit(const G4ThreeVector& point,
 }
 
 void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) {
+    if (fAlphaExit.is_open()) {
+        std::string line;
+        if (!std::getline(fAlphaExit, line))
+            throw std::runtime_error("No alpha exit record for event");
+        std::replace(line.begin(), line.end(), ',', ' ');
+        std::istringstream row(line);
+        int sourceId;
+        double oldEnergy, x, y, z, dx, dy, dz;
+        if (!(row >> sourceId >> oldEnergy >> x >> y >> z >> dx >> dy >> dz))
+            throw std::runtime_error("Invalid alpha exit phase-space row");
+        fParticleGun->SetParticlePosition(G4ThreeVector(x,y,z)*mm);
+        fParticleGun->SetParticleMomentumDirection(G4ThreeVector(dx,dy,dz));
+        fParticleGun->GeneratePrimaryVertex(event);
+        return;
+    }
     if (fAlphaBore) {
         G4ThreeVector point,dir;
         do {

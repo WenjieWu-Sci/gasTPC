@@ -29,7 +29,10 @@ SteppingAction::SteppingAction(EventAction* eventAction)
     if (cfg.GetString("source_mode","fixed")=="cathode_bore_alpha") {
         fEntry.open(cfg.GetString("output_file","output")+"_entry.csv");
         if (!fEntry) throw std::runtime_error("Cannot open primary entry file");
-        fEntry << "eventID,entry_keV,x_mm,y_mm,z_mm\n" << std::setprecision(12);
+        fEntryDirection = cfg.GetBool("record_entry_direction", false);
+        fEntry << "eventID,entry_keV,x_mm,y_mm,z_mm";
+        if (fEntryDirection) fEntry << ",dir_x,dir_y,dir_z";
+        fEntry << '\n' << std::setprecision(fEntryDirection ? 17 : 12);
     }
 }
 
@@ -48,7 +51,12 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
             const auto* pre=step->GetPreStepPoint();
             const auto pt=pre->GetPosition()/mm;
             fEntry << id << ',' << pre->GetKineticEnergy()/keV << ',' << pt.x()
-                   << ',' << pt.y() << ',' << pt.z() << '\n';
+                   << ',' << pt.y() << ',' << pt.z();
+            if (fEntryDirection) {
+                const auto dir = pre->GetMomentumDirection();
+                fEntry << ',' << dir.x() << ',' << dir.y() << ',' << dir.z();
+            }
+            fEntry << '\n';
             fLastEntry=id;
         }
     }

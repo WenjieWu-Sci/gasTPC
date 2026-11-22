@@ -52,6 +52,7 @@ private:
     double fPhiMin   = 0.0, fPhiMax   = 0.0;
     bool   fThetaCosine = false;
 
+    std::ifstream fAlphaExit;
     std::unique_ptr<struct AlphaBoreGeometry> fAlphaBore;
 
     // slit mode

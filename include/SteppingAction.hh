@@ -24,6 +24,7 @@ public:
 
 private:
     std::ofstream fEntry;
+    bool fEntryDirection = false;
     int fLastEntry = -1;
     EventAction*   fEventAction;
     std::string    fDriftVolumeName; ///< Logical-volume name to monitor
