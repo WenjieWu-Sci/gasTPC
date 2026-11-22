@@ -46,6 +46,10 @@ def run(directory):
         cand = rows(b/"deposit_bb_candidates.csv")
         assert len(prim)==2*len(events)==2*len(cand)
         generated += len(events)
+        rejected_charge = set()
+        logged_rejections = {int(line.split("event=")[1]) for line in
+                             (b/"stderr.log").read_text().splitlines()
+                             if line.startswith("[EventAction] ionization_out_of_domain event=")}
         truth = []
         for i,(e,c) in enumerate(zip(events,cand)):
             pair = prim[2*i:2*i+2]
@@ -67,8 +71,10 @@ def run(directory):
             is_full=abs(float(e["edep_total_keV"])-Q)<=.001*Q
             if int(e["n_e_primary_total"])<0:
                 assert not is_full and int(e["n_e_surviving_total"])==-1
+                rejected_charge.add(i)
                 unavailable += 1
             if is_full: truth.append(i)
+        assert rejected_charge == logged_rejections
         response=rows(b/"response.csv")
         assert truth==[int(r["event_id"]) for r in response]
         full+=len(truth)
@@ -130,4 +136,3 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("directory",type=Path)
     run(parser.parse_args().directory)
-
