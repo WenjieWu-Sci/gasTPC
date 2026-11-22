@@ -2,6 +2,9 @@
 import argparse
 import json
 import shutil
+import subprocess
+import sys
+import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -14,6 +17,31 @@ from studies.energy_resolution.tools.compare_alpha_exit_control import compare
 from studies.energy_resolution.tools.phase2_alpha_response import reconstruct
 
 REDUCED_FIELD=75.
+
+
+def prepare_transport(link):
+    tools=Path(__file__).resolve().parent
+    name=link.stem
+    link.parent.mkdir(parents=True,exist_ok=True)
+    for limit in (8,30):
+        directory=Path(tempfile.mkdtemp(prefix=f"{name}-range{limit}-",dir=link.parent))
+        point=directory/name
+        with (directory/"run.log").open("w") as log:
+            run=subprocess.run([sys.executable,tools/"magboltz_representative.py","--output-dir",directory,
+                                "--point",name,"--efinal-eV",str(limit),"--run","--timeout","4500"],
+                               stdout=log,stderr=log)
+            if run.returncode:
+                continue
+            extract=subprocess.run([sys.executable,tools/"extract_magboltz.py","--point-dir",point,
+                                    "--conditions",directory/"conditions.json"],stdout=log,stderr=log)
+            if extract.returncode:
+                continue
+        path=point/"transport_extract.json"
+        outcome=json.loads(path.read_text())
+        if outcome["status"]=="EXTRACTED_FOR_REVIEW" and outcome["independent_checks"]["final_bin_under_500"]:
+            link.symlink_to(path.resolve())
+            return name
+    raise RuntimeError(f"No valid transport for {name}; inspect {link.parent}")
 
 
 def rebuild(args):
@@ -40,6 +68,7 @@ def run(assembly,exit_source,root,workers):
     reference={r.gas:r for r in refs.itertuples() if r.bar==1}
     pending=list(enumerate(refs.itertuples()))
     jobs={}
+    preparing=set()
     transport_table=[]
     with ProcessPoolExecutor(max_workers=workers) as pool:
         while pending or jobs:
@@ -51,6 +80,11 @@ def run(assembly,exit_source,root,workers):
                 assert sha256(Path(ref.transport))==ref.transport_sha256
                 tr=Path(ref.transport) if pressure==1 else root/"transport"/f"{name}-{field:g}Vcm.json"
                 if not tr.is_file():
+                    if pressure==1:
+                        raise FileNotFoundError(tr)
+                    if tr not in preparing:
+                        jobs[pool.submit(prepare_transport,tr)]=f"transport {name}"
+                        preparing.add(tr)
                     continue
                 data=json.loads(tr.read_text())
                 cond=data["condition"]
