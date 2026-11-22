@@ -1,5 +1,7 @@
 # 能量分辨率研究：模型与输出合同
 
+**适用范围。** 本文的 1200 mm 大场笼为历史 Ar/Xe 研究配置。当前 ⁸²SeF₆ 双电子计算采用活性直径 890 mm（CDR 推算）、活性漂移 1600 mm、名义读出直径 900 mm 的独立配置，见[几何依据与正式结果](diagnostics/sef6-large-enc.md)。
+
 本文件细化 [PLAN](PLAN.md)，不替代科学方案或宣告实现完成。
 授权与阶段出口仅见 [handoff](../../.codex/handoffs/energy-resolution-20261118.md)；
 本合同仍须独立审阅，不能据此开始 S2 或生产。

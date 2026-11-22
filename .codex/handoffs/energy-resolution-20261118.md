@@ -5,7 +5,7 @@
 模型/输出约定以 [CONTRACTS](../../studies/energy_resolution/CONTRACTS.md) 为准；
 本文只记录当前状态、已获证据、未闭合 gate 和恢复顺序，不改写科学合同。
 
-**2026-11-22 最新大场笼阶段。** 已完成 ⁸²SeF₆ 1.0 MPa、400 V/cm、体积 4π 双电子，1350 个生成事件中 1000 个全能且可收集。主峰 1% ENC 交点 76.94 e⁻（95% 67.45–89.51）；严格全谱仅 60 e⁻ 档单峰。权威证据、完整谱形与限制见[设计点及 ENC 报告](../../studies/energy_resolution/diagnostics/sef6-large-enc.md)。本阶段仅含理想大场笼。下列 Ar/Xe 固定科学合同及其未闭合项保留历史作用域。
+**最新 ⁸²SeF₆ 大场笼。** 由 CDR 推算的 890 mm 活性气体直径、1600 mm 漂移、900 mm 名义读出，1.0 MPa、400 V/cm，体积 4π 双电子。1469 个新事件中 1000 个全能且收集成功；主峰 1% ENC 交点 78.09 e⁻（95% 68.73–90.55）。除 ENC0 的弱尾峰外，非零 ENC 各档严格单峰。正式目录、条件及证据见[修正几何报告](../../studies/energy_resolution/diagnostics/sef6-large-enc.md)。旧 1200 mm 的 SeF₆ 结果是历史版本 d73b4f7。下列 Ar/Xe 研究继续沿用其原几何合同。
 
 ## 1. 先读与当前物理基线
 
@@ -17,11 +17,11 @@
 4. [研究入口 README](../../studies/energy_resolution/README.md)；
 5. 与当前任务直接相关的阶段报告，而不是旧聊天。
 
-编写本文时的权威状态：
+本节以下为 Ar/Xe 历史运行状态。当前 ⁸²SeF₆ 修正几何成果以发布后的 main 为恢复入口，代码、数据与版本见页首报告。Ar/Xe 历史快照如下：
 
 - 主机/用户：`imp-ubuntu` / `wuwenjie`。
 - 唯一实施 checkout：`/home/wuwenjie/gasTPC`。
-- 分支：`study/energy-resolution`。
+- Ar/Xe 历史实施分支：`study/energy-resolution`。
 - Ar 结果版本 `0194284`，Xe 小样本执行版本 `99bc204`，Xe 等统计生产基线 `e63a709`。
 - 分支工作树干净，无本研究活跃计算进程。
 - 本文是独立 docs commit；提交后 HEAD 会前移，恢复时必须重新执行 `git rev-parse HEAD`，

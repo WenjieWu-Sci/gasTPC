@@ -12,7 +12,7 @@
   [布局 schema](references/layout.md)、
   [离线 response schema](references/response.md)。
 
-## 当前状态（2026-11-21）
+## Ar/Xe 历史实施状态（2026-11-21）
 
 - 实施 checkout：`imp-ubuntu:/home/wuwenjie/gasTPC`，分支 `study/energy-resolution`。
 - 物理基线 HEAD：`0194284f43925b0ae9b30a469db8837a3f05d367`；读取时重新核查实际 HEAD。
@@ -25,7 +25,7 @@
 
 ## 当前实际结果
 
-- [⁸²SeF₆ 理想大场笼 0νββ 能谱与通道 ENC](diagnostics/sef6-large-enc.md)：1000 个全能且可收集事件，主峰 1% ENC 交点 76.94 e⁻，95% 区间 67.45–89.51 e⁻。
+- [⁸²SeF₆ 大场笼 0νββ 能谱与通道 ENC](diagnostics/sef6-large-enc.md)：890 mm 活性直径、1600 mm 漂移、900 mm 读出，1000 个全能且可收集事件，1% 主峰 ENC 交点 78.09 e⁻（95% 68.73–90.55）。
 
 - [纯 Xe 等统计量 Q 值能谱](diagnostics/xe-q1000-report.md)：两核素各取 1000 个全能且可收集事件，直接从谱测 FWHM 并用配对 bootstrap 估计误差。¹³⁶Xe 的 20/30 e⁻ 低于 1%，40 e⁻ 尚未分开；⁸²Se 三档主峰均低于 1%，弱尾部极大值使严格全谱判定未闭合。
 
