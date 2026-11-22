@@ -8,6 +8,10 @@ GasProperties GasPropertiesFactory::GetGas(const std::string& name) {
     // Ar/Xe gas-phase W/F baseline adopted in the energy-resolution study.
     // Source and scope: studies/energy_resolution/references/transport.md, section 4.
     // -----------------------------------------------------------------------
+    if (name == "Ne") {
+        // Ideal alpha ionization; drift is applied offline with Magboltz.
+        return {"Ne", 36.6, 0.17, 0.0, 0.0, 0.0, 0.0};
+    }
     if (name == "Ar") {
         return {
             "Ar",

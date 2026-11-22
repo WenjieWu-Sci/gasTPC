@@ -71,12 +71,10 @@ G4VPhysicalVolume* DetectorConstruction::Construct() {
 void DetectorConstruction::DefineGasMaterial(const std::string& gasName) {
     auto* nist = G4NistManager::Instance();
 
-    if (gasName == "Ar" || gasName == "Xe") {
+    if (gasName == "Ne" || gasName == "Ar" || gasName == "Xe") {
         // Adopted nominal Z=1 ideal EOS; not a real-gas EOS validation.
-        const bool isAr = (gasName == "Ar");
-        const std::string name = isAr ? "ArGas" : "XeGas";
-        const double z    = isAr ? 18. : 54.;
-        const double a    = isAr ? 39.948 : 131.293;
+        const std::string name = gasName + "Gas";
+        const auto [z, a] = NobleGasAtomFor(gasName);
         const auto eos = ComputeIdealGasEOS(a, fGasPressure_bar, 293.15, 1.0);
         if (auto* existing = G4Material::GetMaterial(name, false)) {
             RequireMaterialConsistentWithEOS(*existing, gasName, fGasPressure_bar);
@@ -151,6 +149,7 @@ void DetectorConstruction::DefineGasMaterial(const std::string& gasName) {
 }
 
 static G4Material* GetGasMaterial(const std::string& gasName) {
+    if (gasName == "Ne") return G4Material::GetMaterial("NeGas");
     if (gasName == "Ar") {
         G4Material* m = G4Material::GetMaterial("ArGas", false);
         if (m) return m;

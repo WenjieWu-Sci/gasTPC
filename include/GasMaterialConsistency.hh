@@ -34,19 +34,24 @@ inline bool SameMaterialNumber(double actual, double expected) {
     return false;
 }
 
+struct NobleGasAtom { double z, molarMass; };
+
+inline NobleGasAtom NobleGasAtomFor(const std::string& gas) {
+    if (gas == "Ne") return {10., 20.1797};
+    if (gas == "Ar") return {18., 39.948};
+    if (gas == "Xe") return {54., 131.293};
+    throw std::runtime_error("GasMaterialConflict: unsupported gas '" + gas + "'");
+}
+
 /// Different names are legacy-compatible. A same-name ArGas/XeGas must satisfy
 /// the requested pure-gas identity and every physical property exactly up to
 /// the tiny representation rule above; mismatches throw with both values.
 inline void RequireMaterialConsistentWithEOS(const G4Material& material,
                                              const std::string& gasName,
                                              double pressure_bar) {
-    if (gasName != "Ar" && gasName != "Xe")
-        throw std::runtime_error("GasMaterialConflict: unsupported gas '" + gasName + "'");
+    const auto [z, a] = NobleGasAtomFor(gasName);
     const std::string expectedName = gasName + "Gas";
     if (material.GetName() != expectedName) return;
-    const bool isAr = gasName == "Ar";
-    const double z = isAr ? 18.0 : 54.0;
-    const double a = isAr ? 39.948 : 131.293;
     const auto eos = ComputeIdealGasEOS(a, pressure_bar, 293.15, 1.0);
     // GetA() is the NIST element mass, while GetMassOfMolecule() retains the
     // constructor's A. Check both without creating any reference material.
