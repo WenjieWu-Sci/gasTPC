@@ -5,6 +5,8 @@
 模型/输出约定以 [CONTRACTS](../../studies/energy_resolution/CONTRACTS.md) 为准；
 本文只记录当前状态、已获证据、未闭合 gate 和恢复顺序，不改写科学合同。
 
+**2026-11-22 最新大场笼阶段。** 已完成 ⁸²SeF₆ 1.0 MPa、400 V/cm、体积 4π 双电子，1350 个生成事件中 1000 个全能且可收集。主峰 1% ENC 交点 76.94 e⁻（95% 67.45–89.51）；严格全谱仅 60 e⁻ 档单峰。权威证据、完整谱形与限制见[设计点及 ENC 报告](../../studies/energy_resolution/diagnostics/sef6-large-enc.md)。本阶段仅含理想大场笼。下列 Ar/Xe 固定科学合同及其未闭合项保留历史作用域。
+
 ## 1. 先读与当前物理基线
 
 新 agent 按以下顺序阅读：
