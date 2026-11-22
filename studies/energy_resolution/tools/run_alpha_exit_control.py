@@ -16,8 +16,14 @@ PHASE = ["x_mm", "y_mm", "z_mm", "dir_x", "dir_y", "dir_z"]
 
 
 def simulate(directory, config, count):
-    directory.mkdir(parents=True, exist_ok=False)
     config = dict(config, output_file=str(directory/"deposit"), record_entry_direction=True)
+    if (directory/"manifest.json").exists():
+        prior=json.loads((directory/"manifest.json").read_text())
+        assert prior["status"]=="COMPLETE" and prior["completed_events"]==count and prior["config"]==config
+        for f,digest in prior["output_sha256"].items():
+            assert sha256(directory/f)==digest
+        return pd.read_csv(directory/"deposit_entry.csv")
+    directory.mkdir(parents=True, exist_ok=False)
     (directory/"config.json").write_text(json.dumps(config,indent=2))
     (directory/"run.mac").write_text(f"/run/beamOn {count}\n")
     with (directory/"stdout.log").open("w") as out, (directory/"stderr.log").open("w") as err:
@@ -41,14 +47,7 @@ def point(task):
     arch=json.loads((old/"manifest.json").read_text())
     cfg=arch["config"]
     assert arch["status"]=="COMPLETE" and cfg==json.loads((old/"config.json").read_text())
-    if (capture/"manifest.json").exists():
-        manifest=json.loads((capture/"manifest.json").read_text())
-        assert manifest["status"]=="COMPLETE" and manifest["completed_events"]==arch["completed_events"]
-        assert manifest["config"]==dict(cfg,output_file=str(capture/"deposit"),record_entry_direction=True)
-        assert sha256(capture/"deposit_entry.csv")==manifest["output_sha256"]["deposit_entry.csv"]
-        hit=pd.read_csv(capture/"deposit_entry.csv")
-    else:
-        hit=simulate(capture,cfg,arch["completed_events"])
+    hit=simulate(capture,cfg,arch["completed_events"])
     for f in ["deposit_events.csv","deposit_primaries.csv","deposit_steps.csv"]:
         assert sha256(capture/f)==arch["output_sha256"][f], (name,f)
     old_entry=pd.read_csv(old/"deposit_entry.csv")
@@ -60,7 +59,7 @@ def point(task):
     control=simulate(replay,dict(cfg,alpha_exit_file=str(capture/"deposit_entry.csv")),len(hit))
     np.testing.assert_array_equal(control.eventID,np.arange(len(hit)))
     np.testing.assert_allclose(control.entry_keV,5486.,atol=1e-8,rtol=0)
-    launch=hit[PHASE].copy()
+    launch=hit[PHASE].astype(float)
     launch.loc[launch.dir_z<0,"z_mm"]+=1.e-6
     np.testing.assert_allclose(control[PHASE],launch,atol=1e-8,rtol=0)
     mapping=pd.DataFrame(dict(replay_event=control.eventID,assembly_event=hit.eventID))
