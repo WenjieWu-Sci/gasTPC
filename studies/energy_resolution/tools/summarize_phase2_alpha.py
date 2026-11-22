@@ -76,6 +76,14 @@ def summarize(root, output, partial=False):
                        entry_median_keV=ev.entry_keV.median() if entered.any() else None,
                        readable_fraction_mean_entered=ev.readable_fraction.mean(),
                        ct_mm_sqrt_cm=meta["ct_mm_sqrt_cm"], ct_error_pct=meta["ct_error_pct"])
+            # Observable for a fixed sum over the 49 read channels, including charge leakage.
+            valid = ev.loc[entered & ev.readable_fraction.notna()]
+            allq = np.rint(valid.primary * valid.readable_fraction).to_numpy()
+            allbase = allq[allq > 0]*W[gas]/1000
+            row["positive_fixed49_pulses"] = len(allbase)
+            for enc in ENC:
+                observable, _ = peak(allbase, np.full(len(allbase), 7*enc*W[gas]/1000))
+                row.update({f"fixed49_ENC{enc}_{key}":v for key,v in observable.items()})
             ax = panels[i,j]
             ax.set_title(f"{gas}   {pressure:g} bar   (n = {len(used)})")
             for k, enc in enumerate(ENC):
@@ -108,7 +116,7 @@ def summarize(root, output, partial=False):
     axes[0].set_ylabel("Fraction of selected events per channel bin")
     fig.suptitle("Am-241   ·   49 readable channels   ·   residual energy contained and charge collected")
     handles, labels = next((ax.get_legend_handles_labels() for ax in panels.flat if ax.lines),([],[]))
-    if handles: panels[0,0].legend(handles,labels,title="ENC (RMS)",fontsize=8,frameon=False)
+    if handles: next(ax for ax in panels.flat if ax.lines).legend(handles,labels,title="ENC (RMS)",fontsize=8,frameon=False)
     spectra.suptitle("Noise-averaged alpha spectra   ·   each populated panel normalized to unit area")
     pd.DataFrame(rows).to_csv(output/"phase2-alpha-pressure.csv",index=False,float_format="%.8g")
     pd.DataFrame(hist).to_csv(output/"phase2-alpha-channels.csv",index=False)
