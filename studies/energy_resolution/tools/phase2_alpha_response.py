@@ -14,7 +14,9 @@ W = {"Ne":36.6, "Ar":26.4, "Xe":22.0}
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def reconstruct(point, layout_file, extract, diffusion_seed, enc_seed, source_ids=None):
+def reconstruct(point, layout_file, extract, diffusion_seed, enc_seed, source_ids=None, *, field_V_cm=75., output=None):
+    output = point if output is None else output
+    output.mkdir(parents=True, exist_ok=True)
     cfg = json.loads((point/"config.json").read_text())
     manifest = json.loads((point/"manifest.json").read_text())
     gas = cfg["gas"]
@@ -24,7 +26,7 @@ def reconstruct(point, layout_file, extract, diffusion_seed, enc_seed, source_id
         assert sha256(point/key) == expected
     tr = json.loads(extract.read_text())
     cond = tr["condition"]
-    assert cond["gas"]==gas and cond["pressure_bar"]==cfg["gas_pressure_bar"] and cond["field_V_per_cm"]==75
+    assert cond["gas"]==gas and cond["pressure_bar"]==cfg["gas_pressure_bar"] and cond["field_V_per_cm"]==field_V_cm
     assert sha256(tr["source_output"])==tr["source_output_sha256"] and tr["status"]=="EXTRACTED_FOR_REVIEW"
     ct = tr["converted"]["CT_mm_per_sqrt_cm"]
     layout = load_layout(layout_file, ROOT/"studies/energy_resolution/config/readable_mask_sensitive49.json")
@@ -59,15 +61,15 @@ def reconstruct(point, layout_file, extract, diffusion_seed, enc_seed, source_id
             row.update(status=r["status"], M_hit=r["M_hit"], qhat0=r["qhat0"],
                        M=r["M"] if r["status"]=="OK" else None,
                        readable_fraction=1-(r["outside"]+r["unreadable"])/r["primary"])
-    with (point/"phase2-response.csv").open("w") as stream:
+    with (output/"phase2-response.csv").open("w") as stream:
         writer=csv.DictWriter(stream,fieldnames=next(iter(records.values())).keys())
         writer.writeheader()
         writer.writerows(records.values())
-    summary=dict(gas=gas, pressure_bar=cfg["gas_pressure_bar"], generated=len(events), entered=len(entries),
+    summary=dict(gas=gas, field_V_cm=field_V_cm, pressure_bar=cfg["gas_pressure_bar"], generated=len(events), entered=len(entries),
                  transport_sha256=sha256(extract), layout_sha256=layout["sha256"], ct_mm_sqrt_cm=ct,
                  ct_error_pct=tr["converted"]["CT_error_percent"], diffusion_seed=diffusion_seed,
-                 output_sha256=sha256(point/"phase2-response.csv"))
-    (point/"response-summary.json").write_text(json.dumps(summary,indent=2)+"\n")
+                 output_sha256=sha256(output/"phase2-response.csv"))
+    (output/"response-summary.json").write_text(json.dumps(summary,indent=2)+"\n")
     return summary
 
 

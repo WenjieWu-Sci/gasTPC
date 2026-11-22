@@ -23,7 +23,7 @@ def charges(frame, w, selection):
     return pd.DataFrame(dict(energy=selected.qhat0*w/1000, M=selected.M))
 
 
-def plot(frame, selection, output):
+def plot(frame, selection, output, field_label="75 V/cm"):
     fig, axes = plt.subplots(3,3,figsize=(10.1,7.1),sharex=True,sharey=True,layout="constrained")
     colors = ["#A54615","#006D8A"]
     for i, gas in enumerate(GASES):
@@ -53,17 +53,17 @@ def plot(frame, selection, output):
     title = ("Fixed sum of 49 readout channels" if selection=="fixed49" else
              "Residual energy contained and ≥99.99% charge collected")
     fig.legend(handles=handles,loc="outside upper center",frameon=False,ncol=2,
-               title=f"Am-241 α at 75 V/cm  ·  {title}  ·  Noise-averaged spectra")
+               title=f"Am-241 α at {field_label}  ·  {title}  ·  Noise-averaged spectra")
     for fmt in ("pdf","png"):
         fig.savefig(output/f"alpha-exit-{selection}.{fmt}",dpi=150)
     plt.close(fig)
 
 
-def compare(baseline,target):
+def compare(baseline,target, *, reduced_field=None):
     out=target/"report"
     out.mkdir(exist_ok=True)
     rows=[]
-    frozen=pd.read_csv(baseline/"report/phase2-alpha-pressure.csv").set_index(["gas","bar"])
+    frozen=None if reduced_field is not None else pd.read_csv(baseline/"report/phase2-alpha-pressure.csv").set_index(["gas","bar"])
     for gas in GASES:
         w=W[gas]
         for bar in PRESSURES:
@@ -73,6 +73,8 @@ def compare(baseline,target):
             fs=[]
             for d in (old,new):
                 meta=json.loads((d/"response-summary.json").read_text())
+                field = 75. if reduced_field is None else reduced_field*bar
+                assert meta.get("field_V_cm",75.)==field
                 assert meta["output_sha256"]==sha256(d/"phase2-response.csv")
                 fs.append(pd.read_csv(d/"phase2-response.csv").set_index("event_id"))
             a,b=fs
@@ -90,16 +92,17 @@ def compare(baseline,target):
                         per_enc=w/1000*np.sqrt(sample.M.to_numpy())
                         for enc in ENC:
                             result,_=peak(base,per_enc*enc)
-                            if scenario=="assembly" and pop=="all":
+                            if frozen is not None and scenario=="assembly" and pop=="all":
                                 field=("fixed49_" if selection=="fixed49" else "")+f"ENC{enc}_R_pct"
                                 np.testing.assert_allclose(result.get("R_pct",np.nan),frozen.loc[(gas,bar),field],
                                                            rtol=2e-7,atol=1e-8,equal_nan=True)
-                            rows.append(dict(gas=gas,bar=bar,selection=selection,population=pop,scenario=scenario,
+                            rows.append(dict(gas=gas,bar=bar,field_V_cm=field,E_over_P_V_cm_bar=field/bar,selection=selection,population=pop,scenario=scenario,
                                              launched=len(a),transmitted=len(b),n=len(sample),enc=enc,**result))
     df=pd.DataFrame(rows)
     df.to_csv(out/"alpha-exit-comparison.csv",index=False,float_format="%.9g")
     for sel in ["fixed49","residual_collected"]:
-        plot(df,sel,out)
+        label="75 V/cm" if reduced_field is None else f"E/P = {reduced_field:g} V/(cm·bar)"
+        plot(df,sel,out,label)
     main=df[(df.selection=="fixed49")&(df.population=="all")].pivot(index=["gas","bar"],columns=["scenario","enc"],values="R_pct")
     print(main.round(3).to_string())
 
