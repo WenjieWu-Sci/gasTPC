@@ -34,6 +34,8 @@ def plot(frame, selection, output):
                         (frame.selection==selection)&(frame.population=="all")]
                 ax.plot(d.bar,d.R_pct,ls=["-","--"][h],color=colors[h],marker=["o","s"][h],
                         mfc=["white", colors[1]][h],ms=5,lw=1.5)
+            if not any(np.isfinite(line.get_ydata()).any() for line in ax.lines):
+                ax.text(.5,.5,"No measurable peak",ha="center",va="center",transform=ax.transAxes,color="#555")
             ax.set_xscale("log")
             ax.set_yscale("log")
             ax.set_xticks(PRESSURES,["0.5","1","2","5","10"])
@@ -48,7 +50,10 @@ def plot(frame, selection, output):
         a.set_ylim(.08,110)
     handles=[Line2D([],[],color=colors[0],marker="o",mfc="white",label="Actual source assembly"),
              Line2D([],[],color=colors[1],ls="--",marker="s",label="5.486 MeV at bore exit")]
-    fig.legend(handles=handles,loc="outside upper center",frameon=False,ncol=2)
+    title = ("Fixed sum of 49 readout channels" if selection=="fixed49" else
+             "Residual energy contained and ≥99.99% charge collected")
+    fig.legend(handles=handles,loc="outside upper center",frameon=False,ncol=2,
+               title=f"Am-241 α at 75 V/cm  ·  {title}  ·  Noise-averaged spectra")
     for fmt in ("pdf","png"):
         fig.savefig(output/f"alpha-exit-{selection}.{fmt}",dpi=150)
     plt.close(fig)
