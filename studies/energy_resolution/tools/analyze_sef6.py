@@ -8,7 +8,7 @@ import numpy as np
 from scipy.stats import kstest
 from studies.energy_resolution.spectrum_width import BinnedSpectrum, exact_width
 from studies.energy_resolution.pilot_response import sha256
-from studies.energy_resolution.tools.collect_sef6 import Q
+from studies.energy_resolution.tools.collect_sef6 import ACTIVE_RADIUS_MM, READOUT_DIAMETER_MM, Q
 
 GRID = np.array([0,10,20,30,40,50,60,65,70,75,80,85,90,95,100,110,120,140,160])
 W = .032
@@ -27,6 +27,11 @@ def crossing(widths):
     return np.nan
 
 def run(directory):
+    reference = json.loads((directory/"reference.json").read_text())
+    layout = json.loads((directory/"readout-summary.json").read_text())
+    assert reference["layout_sha256"] == layout["layout_sha256"] == sha256(directory/"readout-layout.json")
+    assert reference["mask_sha256"] == layout["readable_mask_sha256"]
+    assert layout["summary"]["diameter_mm"] == READOUT_DIAMETER_MM
     selected = []
     source = []
     ids = set()
@@ -36,9 +41,12 @@ def run(directory):
         manifest = json.loads((b/"manifest.json").read_text())
         batch = int(b.name.split("-")[1])
         assert manifest["status"]=="COMPLETE"
+        config = manifest["config"]
+        assert config["tpc_radius_cm"]*10 == ACTIVE_RADIUS_MM
+        assert abs(config["tpc_length_cm"]-config["anode_thickness_cm"]-config["cathode_thickness_cm"]-160)<1e-8
         assert all(sha256(b/name)==h for name,h in manifest["output_sha256"].items())
         for seed in [manifest["config"]["random_seed"],manifest["config"]["ionization_seed"],
-                     33000000+batch,34000000+batch]:
+                     43000000+batch,44000000+batch]:
             assert seed not in seeds
             seeds.add(seed)
         events = rows(b/"deposit_events.csv")
@@ -59,7 +67,7 @@ def run(directory):
             pos = [[float(r[k]) for k in ("x0_mm","y0_mm","z0_mm")] for r in pair]
             assert pos[0]==pos[1]
             x,y,z = pos[0]
-            r2=(x*x+y*y)/600**2
+            r2=(x*x+y*y)/ACTIVE_RADIUS_MM**2
             assert 0<=r2<=1.000003 and abs(z)<=800.001
             directions = np.array([[float(r[k]) for k in ("dir_x","dir_y","dir_z")] for r in pair])
             u=float(c["u"])
@@ -118,7 +126,8 @@ def run(directory):
                  design_gaussian_pct=cdr(m.mean(),enc))
     thresholds=np.array([crossing(sample) for sample in boot])
     source=np.array(source)
-    result=dict(generated=generated,truth_full=full,selected=len(m),out_of_domain=unavailable,
+    result=dict(active_radius_mm=ACTIVE_RADIUS_MM,readout_summary=layout["summary"],
+                layout_sha256=layout["layout_sha256"],active_length_mm=1600.,generated=generated,truth_full=full,selected=len(m),out_of_domain=unavailable,
                 uniform_vertex_ks_p=[kstest(source[:,j],"uniform").pvalue for j in (0,1)],
                 direction_mean=source[:,2:4].mean(axis=0).tolist(),mean_u=source[:,4].mean(),
                 M_mean=m.mean(),M_quantiles=np.percentile(m,[0,25,50,75,100]).tolist(),
