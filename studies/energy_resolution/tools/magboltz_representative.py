@@ -28,7 +28,9 @@ POINTS = {
 
 for gas, gas_id in (("Ne", 5), ("Ar", 2), ("Xe", 7)):
     for pressure in (.5, 1., 2., 5., 10.):
-        POINTS[f"{gas}-{pressure:g}bar-75Vcm"] = dict(gas=gas, gas_id=gas_id, pressure_bar=pressure, field_V_per_cm=75.)
+        for field in (75., 75.*pressure):
+            POINTS[f"{gas}-{pressure:g}bar-{field:g}Vcm"] = dict(
+                gas=gas, gas_id=gas_id, pressure_bar=pressure, field_V_per_cm=field)
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
