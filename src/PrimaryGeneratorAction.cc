@@ -141,9 +141,10 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
                << " source_z_mm=" << fPosition.z() / mm;
     } else if (fSourceMode == "bb0nu" || fSourceMode == "bb0nu_volume") {
         G4cout << " isotope=" << fBbIsotope << " Q_keV=" << fDoubleBeta->Info().qKeV
-               << " daughter_Z=" << fDoubleBeta->Info().daughterZ
-               << " epsilon_mm=" << fSourceEpsilonMm
-               << " source_z_mm=" << fPosition.z() / mm;
+               << " daughter_Z=" << fDoubleBeta->Info().daughterZ;
+        if (fSourceMode == "bb0nu")
+            G4cout << " epsilon_mm=" << fSourceEpsilonMm << " source_z_mm=" << fPosition.z() / mm;
+        else G4cout << " vertex=uniform_active_cylinder orientation=4pi";
     }
     G4cout << G4endl;
 }

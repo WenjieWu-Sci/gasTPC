@@ -183,8 +183,10 @@ G4VPhysicalVolume* DetectorConstruction::ConstructBuiltin() {
 
     G4cout << "[DetectorConstruction] gas=" << fGasName
            << " material=" << gas->GetName()
-           << " density=" << gas->GetDensity() / (g / cm3) << " g/cm3"
-           << " elements=" << gas->GetNumberOfElements() << G4endl;
+           << " density=" << gas->GetDensity() / (g / cm3) << " g/cm3";
+    if (gas->GetNumberOfElements() == 1) G4cout << " Z=" << gas->GetZ();
+    else G4cout << " elements=" << gas->GetNumberOfElements();
+    G4cout << G4endl;
 
     // ---- World -----------------------------------------------------------
     const G4double worldHalf = 2.0 * m;
