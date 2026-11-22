@@ -40,7 +40,7 @@ def run_point(point, args):
     active_cm = 13.0 if point["geometry"] == "lab" else 160.0
     config = {
         "geometry_mode": "builtin", "gas": args.gas, "gas_pressure_bar": args.pressure_bar,
-        "tpc_radius_cm": 10.0 if point["geometry"] == "lab" else 60.0,
+        "tpc_radius_cm": point.get("tpc_radius_cm", 10.0 if point["geometry"] == "lab" else 60.0),
         "tpc_length_cm": active_cm + 0.2,
         "anode_thickness_cm": 0.1, "cathode_thickness_cm": 0.1,
         "output_file": str(directory / "deposit"), "record_steps": True,

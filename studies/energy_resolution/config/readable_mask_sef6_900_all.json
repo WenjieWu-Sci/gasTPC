@@ -1,0 +1,10 @@
+{
+  "schema_version": "readable-mask-v1",
+  "mask_id": "ideal-sef6-900mm-all-readable-not-engineering",
+  "status": "IDEAL_TEST_NOT_VERIFIED_HARDWARE",
+  "synthetic": true,
+  "layout_config_sha256": "df149ec1920e0c3059b050495d72da93f45a86cb61ec691b42fe3596f5686538",
+  "selection": {
+    "mode": "all"
+  }
+}

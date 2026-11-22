@@ -366,7 +366,7 @@ def generate_large(config_path: str | Path, mask_path: str | Path) -> dict:
         "overlap_pairs_rejected": 0,
         "engineering_status": "ideal model only; not a verified NvDEx-100 engineering drawing",
     }
-    return _layout_base(config, config_hash, mask, "large-1200mm-ideal-clipped-hex", payloads, summary)
+    return _layout_base(config, config_hash, mask, f"large-{diameter:g}mm-ideal-clipped-hex", payloads, summary)
 
 
 def write_layout(result: dict, output: str | Path, summary_output: str | Path) -> dict:
