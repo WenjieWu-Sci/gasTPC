@@ -1,0 +1,20 @@
+{
+  "entered": 704,
+  "starting_volume": {
+    "Cathode": 1000
+  },
+  "not_entered_stopping_volume": {
+    "CathodeCopper": 288,
+    "Cathode": 8
+  },
+  "elevation_deg_p05_p50_p95": [
+    24.03792544343268,
+    32.58852205392238,
+    44.56558517169188
+  ],
+  "required_path_mm_p05_p50_p95": [
+    1.4250603893618683,
+    1.8566586599469561,
+    2.4549441926286124
+  ]
+}
