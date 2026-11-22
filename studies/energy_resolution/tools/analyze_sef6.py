@@ -161,6 +161,7 @@ def run(directory):
                 bootstrap_sha256=sha256(directory/"bootstrap.npz"),points=points,
                 threshold=crossing([p["dominant_R_pct"] for p in points]),
                 threshold_CI=np.nanpercentile(thresholds,[2.5,97.5]).tolist(),
+                threshold_SE=float(np.nanstd(thresholds,ddof=1)),
                 threshold_n_defined=int(np.isfinite(thresholds).sum()),
                 gaussian_threshold=float(np.sqrt(((base.mean()/R)**2-base.var(ddof=1))/(W**2*m.mean()))))
     (directory/"results.json").write_text(json.dumps(result,indent=2)+"\n")
