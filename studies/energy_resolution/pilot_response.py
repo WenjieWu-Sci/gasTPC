@@ -115,7 +115,7 @@ def select_region(counts, readable, cell_ids, primary, fraction=REGION_FRACTION)
     return mask, "OK"
 
 
-def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT, w_eV=W_EV):
+def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT, w_eV=W_EV, batch_assignment=False):
     cells = layout["cells"]
     ids = [cell["cell_id"] for cell in cells]
     counts = np.zeros(len(cells), dtype=np.int64)
@@ -124,6 +124,7 @@ def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT, w_eV=W_
     enc_rng = _event_rng(enc_seed, str(event["eventID"]), "enc")
     primary = 0
     surviving = 0
+    clouds = []
     for row in steps:
         n_primary = int(row["n_e_primary"])
         n_surviving = int(row["n_e"])
@@ -136,10 +137,17 @@ def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT, w_eV=W_
             points = diffusion_rng.normal(0.0, sigma, size=(size, 2))
             points[:, 0] += float(row["x_mm"])
             points[:, 1] += float(row["y_mm"])
+            if batch_assignment:
+                clouds.append(points)
+                continue
             assigned = assign_cells(points, layout)
             outside += int(np.count_nonzero(assigned < 0))
             valid = assigned[assigned >= 0]
             counts += np.bincount(valid, minlength=len(cells)).astype(np.int64)
+    if clouds:
+        assigned = assign_cells(np.concatenate(clouds), layout)
+        outside = int(np.count_nonzero(assigned < 0))
+        counts += np.bincount(assigned[assigned >= 0], minlength=len(cells))
     assert primary == int(event["n_e_primary_total"])
     assert surviving == int(event["n_e_surviving_total"])
     assert int(counts.sum()) + outside == surviving
