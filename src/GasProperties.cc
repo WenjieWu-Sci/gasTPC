@@ -57,6 +57,11 @@ GasProperties GasPropertiesFactory::GetGas(const std::string& name) {
     // SeF6 – selenium hexafluoride (experimental negative-ion TPC gas)
     // Parameters estimated from analogy with SF6 and literature
     // -----------------------------------------------------------------------
+    if (name == "Se82F6") {
+        // NvDEx design W/F and one collected negative charge per ion pair.
+        // Drift and diffusion for this study are applied offline.
+        return {"Se82F6", 32.0, 0.19, 0.0, 0.0, 0.0, 0.0};
+    }
     if (name == "SeF6") {
         return {
             "SeF6",

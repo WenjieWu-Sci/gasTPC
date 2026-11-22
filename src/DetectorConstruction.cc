@@ -12,6 +12,7 @@
 #include "G4ClassicalRK4.hh"
 #include "G4Colour.hh"
 #include "G4Element.hh"
+#include "G4Isotope.hh"
 #include "G4EqMagElectricField.hh"
 #include "G4FieldManager.hh"
 #ifdef HAS_GDML
@@ -112,6 +113,27 @@ void DetectorConstruction::DefineGasMaterial(const std::string& gasName) {
         return;
     }
 
+    if (gasName == "Se82F6") {
+        constexpr double seMass = 81.9166995; // g/mol, Se-82
+        auto* fluorine = nist->FindOrBuildElement("F");
+        const double mass = seMass + 6 * fluorine->GetA() / (g / mole);
+        const auto eos = ComputeIdealGasEOS(mass, fGasPressure_bar);
+        if (auto* gas = G4Material::GetMaterial("Se82F6Gas", false)) {
+            if (!SameMaterialNumber(gas->GetDensity(), eos.rho_g_per_cm3 * g / cm3))
+                throw std::runtime_error("Se82F6 material density conflict");
+            return;
+        }
+        auto* isotope = new G4Isotope("Se82", 34, 82, seMass * g / mole);
+        auto* selenium = new G4Element("EnrichedSe82", "Se82", 1);
+        selenium->AddIsotope(isotope, 100 * perCent);
+        auto* gas = new G4Material("Se82F6Gas", eos.rho_g_per_cm3 * g / cm3,
+                                   2, kStateGas, 293.15 * kelvin, fGasPressure_bar * bar);
+        gas->AddElement(selenium, 1);
+        gas->AddElement(fluorine, 6);
+        G4cout << "[DetectorConstruction] EOS=ideal_Z1 P_abs_bar=" << fGasPressure_bar
+               << " T_K=293.15 rho_g_cm3=" << eos.rho_g_per_cm3 << G4endl;
+        return;
+    }
     if (gasName == "SeF6") {
         if (G4Material::GetMaterial("SeF6Gas", false)) return;
         G4Element* Se = nist->FindOrBuildElement("Se");
@@ -140,6 +162,8 @@ static G4Material* GetGasMaterial(const std::string& gasName) {
     } else if (gasName == "SF6") {
         G4Material* m = G4Material::GetMaterial("SF6Gas", false);
         if (m) return m;
+    } else if (gasName == "Se82F6") {
+        return G4Material::GetMaterial("Se82F6Gas");
     } else if (gasName == "SeF6") {
         G4Material* m = G4Material::GetMaterial("SeF6Gas", false);
         if (m) return m;
@@ -160,7 +184,7 @@ G4VPhysicalVolume* DetectorConstruction::ConstructBuiltin() {
     G4cout << "[DetectorConstruction] gas=" << fGasName
            << " material=" << gas->GetName()
            << " density=" << gas->GetDensity() / (g / cm3) << " g/cm3"
-           << " Z=" << gas->GetZ() << G4endl;
+           << " elements=" << gas->GetNumberOfElements() << G4endl;
 
     // ---- World -----------------------------------------------------------
     const G4double worldHalf = 2.0 * m;
