@@ -18,6 +18,7 @@
 #include <stdexcept>
 
 #include "G4Event.hh"
+#include "G4RandomDirection.hh"
 #include "G4ParticleGun.hh"
 #include "G4ParticleTable.hh"
 #include "G4SystemOfUnits.hh"
@@ -91,6 +92,10 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
             throw std::runtime_error("bb0nu: cannot open candidate output '" + file + "'");
         fBbCandidates << "candidate_id,accepted,event_id,isotope,Q_keV,T1_keV,T2_keV,u,"
                          "d1_x,d1_y,d1_z,d2_x,d2_y,d2_z\n";
+    } else if (fSourceMode == "mono_volume") {
+        if (cfg.GetString("geometry_mode", "builtin") != "builtin")
+            throw std::runtime_error("mono_volume requires a built-in cylinder");
+        fDriftGeometry = DriftGeometryFromConfig(cfg);
     } else if (fSourceMode == "cathode_hemisphere") {
         fDriftGeometry = DriftGeometryFromConfig(cfg);
         fSourceEpsilonMm = RequiredCathodeEpsilonMm(cfg);
@@ -188,15 +193,23 @@ bool PrimaryGeneratorAction::ThreadsSlit(const G4ThreeVector& point,
 }
 
 void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) {
+    if (fSourceMode == "mono_volume" || fSourceMode == "bb0nu_volume") {
+        const auto radius = ConfigManager::Instance().GetDouble("tpc_radius_cm", 10.);
+        const double r = radius * std::sqrt(G4UniformRand());
+        const double phi = 2.0 * M_PI * G4UniformRand();
+        const double z = fDriftGeometry.cathodeZ_cm + fDriftGeometry.activeLength_cm * G4UniformRand();
+        fPosition = G4ThreeVector(r * std::cos(phi), r * std::sin(phi), z) * cm;
+        if (fSourceMode == "mono_volume") {
+            fParticleGun->SetParticlePosition(fPosition);
+            fParticleGun->SetParticleMomentumDirection(G4RandomDirection());
+            fParticleGun->GeneratePrimaryVertex(event);
+            return;
+        }
+    }
     if (fSourceMode == "bb0nu" || fSourceMode == "bb0nu_volume") {
         const auto uniform = [] { return G4UniformRand(); };
         std::vector<DoubleBetaCandidate> attempts;
         if (fSourceMode == "bb0nu_volume") {
-            const auto radius = ConfigManager::Instance().GetDouble("tpc_radius_cm", 10.);
-            const double r = radius * std::sqrt(uniform());
-            const double phi = 2.0 * M_PI * uniform();
-            const double z = fDriftGeometry.cathodeZ_cm + fDriftGeometry.activeLength_cm * uniform();
-            fPosition = G4ThreeVector(r * std::cos(phi), r * std::sin(phi), z) * cm;
             attempts.push_back(fDoubleBeta->SampleCandidate(uniform));
             attempts.back().accepted = true;
         } else {
