@@ -14,7 +14,7 @@ W = {"Ne":36.6, "Ar":26.4, "Xe":22.0}
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def reconstruct(point, layout_file, extract, diffusion_seed, enc_seed):
+def reconstruct(point, layout_file, extract, diffusion_seed, enc_seed, source_ids=None):
     cfg = json.loads((point/"config.json").read_text())
     manifest = json.loads((point/"manifest.json").read_text())
     gas = cfg["gas"]
@@ -50,7 +50,10 @@ def reconstruct(point, layout_file, extract, diffusion_seed, enc_seed):
             row = records[key]
             if row["entry_keV"] is None or row["primary"] <= 0:
                 continue
-            r, _ = respond_event(events[int(key)], list(group), layout, diffusion_seed, enc_seed, ct, w,
+            event = events[int(key)]
+            if source_ids is not None:
+                event = dict(event, eventID=int(source_ids[int(key)]))
+            r, _ = respond_event(event, list(group), layout, diffusion_seed, enc_seed, ct, w,
                                  batch_assignment=True, record_occupancy=True)
             assert r["conservation_error"] == 0
             row.update(status=r["status"], M_hit=r["M_hit"], qhat0=r["qhat0"],
