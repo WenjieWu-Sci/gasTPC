@@ -5,7 +5,7 @@
 模型/输出约定以 [CONTRACTS](../../studies/energy_resolution/CONTRACTS.md) 为准；
 本文只记录当前状态、已获证据、未闭合 gate 和恢复顺序，不改写科学合同。
 
-**最新 ⁸²SeF₆ 大场笼。** 由 CDR 推算的 890 mm 活性气体直径、1600 mm 漂移、900 mm 名义读出，1.0 MPa、400 V/cm，体积 4π 双电子。1469 个新事件中 1000 个全能且收集成功；主峰 1% ENC 交点 78.09 e⁻（95% 68.73–90.55）。除 ENC0 的弱尾峰外，非零 ENC 各档严格单峰。正式目录、条件及证据见[修正几何报告](../../studies/energy_resolution/diagnostics/sef6-large-enc.md)。旧 1200 mm 的 SeF₆ 结果是历史版本 d73b4f7。下列 Ar/Xe 研究继续沿用其原几何合同。
+**最新 ⁸²SeF₆ 大场笼。** 采用 CDR 推算的 890 mm 活性直径、1600 mm 漂移、900 mm 名义读出，1.0 MPa、400 V/cm，均匀体积 4π 双电子。14466 个独立衰变中 10000 个全能、10,000 个全能且通过收集。主峰 1% ENC 交点 75.17 e⁻（95% 71.92–79.26）。正式目录、统计误差和耗时见[完整报告](../../studies/energy_resolution/diagnostics/sef6-large-enc.md)。同几何首批 1000 个事件的历史版本为 5ef3bad。下列 Ar/Xe 研究沿用原几何合同。
 
 ## 1. 先读与当前物理基线
 
