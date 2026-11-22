@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import kstest
 from studies.energy_resolution.spectrum_width import BinnedSpectrum, exact_width
-from studies.energy_resolution.pilot_response import sha256
-from studies.energy_resolution.tools.collect_sef6 import ACTIVE_RADIUS_MM, READOUT_DIAMETER_MM, Q
+from studies.energy_resolution.pilot_response import assign_cells, load_layout, sha256
+from studies.energy_resolution.tools.collect_sef6 import ACTIVE_RADIUS_MM, CONFIG, READOUT_DIAMETER_MM, Q
 
 GRID = np.array([0,10,20,30,40,50,60,65,70,75,80,85,90,95,100,110,120,140,160])
 W = .032
@@ -32,6 +32,15 @@ def run(directory):
     assert reference["layout_sha256"] == layout["layout_sha256"] == sha256(directory/"readout-layout.json")
     assert reference["mask_sha256"] == layout["readable_mask_sha256"]
     assert layout["summary"]["diameter_mm"] == READOUT_DIAMETER_MM
+    polygons = load_layout(directory/"readout-layout.json", CONFIG/"readable_mask_sef6_900_all.json")
+    azimuth = 2*np.pi*np.arange(360)/360
+    unit = np.column_stack([np.cos(azimuth), np.sin(azimuth)])
+    boundary_checks = {}
+    for radius in (445., 447.5, 449.99, 450.01):
+        assigned = assign_cells(radius*unit, polygons)
+        inside = int(np.count_nonzero(assigned >= 0))
+        assert inside == (360 if radius < READOUT_DIAMETER_MM/2 else 0)
+        boundary_checks[str(radius)] = dict(assigned=inside, probes=360)
     selected = []
     source = []
     ids = set()
@@ -127,7 +136,8 @@ def run(directory):
     thresholds=np.array([crossing(sample) for sample in boot])
     source=np.array(source)
     result=dict(active_radius_mm=ACTIVE_RADIUS_MM,readout_summary=layout["summary"],
-                layout_sha256=layout["layout_sha256"],active_length_mm=1600.,generated=generated,truth_full=full,selected=len(m),out_of_domain=unavailable,
+                layout_sha256=layout["layout_sha256"],boundary_checks=boundary_checks,
+                max_vertex_radius_mm=ACTIVE_RADIUS_MM*np.sqrt(source[:,0].max()),active_length_mm=1600.,generated=generated,truth_full=full,selected=len(m),out_of_domain=unavailable,
                 uniform_vertex_ks_p=[kstest(source[:,j],"uniform").pvalue for j in (0,1)],
                 direction_mean=source[:,2:4].mean(axis=0).tolist(),mean_u=source[:,4].mean(),
                 M_mean=m.mean(),M_quantiles=np.percentile(m,[0,25,50,75,100]).tolist(),
