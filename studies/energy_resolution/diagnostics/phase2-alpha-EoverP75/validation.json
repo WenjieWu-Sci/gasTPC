@@ -1,0 +1,12 @@
+{
+  "conditions": 15,
+  "source_pairs": 30,
+  "original": 15000,
+  "transmitted": 14015,
+  "E_over_N_Td": 0.3035529408,
+  "transport_similarity_ratio": [
+    0.9239743086,
+    1.0
+  ],
+  "enc30_exit_under1": 12
+}
