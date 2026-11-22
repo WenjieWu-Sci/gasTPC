@@ -8,6 +8,7 @@ import pandas as pd
 from scipy.stats import kstest, spearmanr
 
 from studies.energy_resolution.spectrum_width import BinnedSpectrum, exact_width
+from studies.energy_resolution.pilot_response import sha256
 
 Q = 2997.9
 VARS = {"angle": "Opening angle (deg)", "r2": "Vertex radius squared / R²",
@@ -66,7 +67,11 @@ def width(sample,enc,trials,rng):
     boot = np.array([spec.evaluate(np.bincount(rng.integers(len(x),size=len(x)),minlength=len(x)))[0]
                      for _ in range(trials)])
     assert np.isfinite(boot).mean()>.98
-    return dict(value=value,ci=np.nanpercentile(boot,[2.5,97.5]).tolist(),n=len(x),
+    # Delta-method standard error for 2.355 * sample SD / sample mean.
+    mu, sd = x.mean(), x.std()
+    u = x - mu
+    influence = 235.482*((u*u-sd*sd)/(2*sd*mu) - sd*u/(mu*mu))
+    return dict(gaussian_se=float(influence.std()/np.sqrt(len(x))),value=value,ci=np.nanpercentile(boot,[2.5,97.5]).tolist(),n=len(x),
                 mean_M=sample.M.mean(),gaussian=235.482*x.std(ddof=1)/x.mean()),boot
 
 
@@ -92,7 +97,7 @@ def analyze(two,one,out,trials):
     b,t=load_events(one,1)
     assert len(s)==len(t)
     rng=np.random.default_rng(821609)
-    data={}
+    data={"paired_sha256":{"one":sha256(one/"paired.csv"),"two":sha256(two/"paired.csv")}}
     for name,generated,accepted in [("two",a,s),("one",b,t)]:
         data[name]=dict(generated=len(generated),selected=len(accepted),mean_M=accepted.M.mean(),
                         median_M=accepted.M.median(),median_reach=accepted.reach.median(),
@@ -106,7 +111,11 @@ def analyze(two,one,out,trials):
     for enc in (0,30,75,80,90):
         d,db=width(s,enc,trials,rng)
         m,mb=width(t,enc,trials,rng)
-        data["inclusive"][enc]=dict(two=d,one=m,delta=m["value"]-d["value"],
+        rms_delta=m["gaussian"]-d["gaussian"]
+        rms_se=np.hypot(m["gaussian_se"],d["gaussian_se"])
+        data["inclusive"][enc]=dict(two=d,one=m,gaussian_delta=rms_delta,
+                                   gaussian_delta_ci=[rms_delta-1.96*rms_se,rms_delta+1.96*rms_se],
+                                   delta=m["value"]-d["value"],
                                    delta_ci=np.nanpercentile(mb-db,[2.5,97.5]).tolist())
     data["quartiles"]={}
     for var in VARS:
