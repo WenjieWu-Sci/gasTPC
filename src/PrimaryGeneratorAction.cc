@@ -68,12 +68,16 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
 
     fSourceMode = cfg.GetString("source_mode", "fixed");
 
-    if (fSourceMode == "bb0nu") {
+    if (fSourceMode == "bb0nu" || fSourceMode == "bb0nu_volume") {
         fDriftGeometry = DriftGeometryFromConfig(cfg);
-        fSourceEpsilonMm = RequiredCathodeEpsilonMm(cfg);
-        const auto source = CathodeSourcePositionCm(fDriftGeometry, fSourceEpsilonMm);
-        fPosition = G4ThreeVector(source.x * cm, source.y * cm, source.z * cm);
-        fParticleGun->SetParticlePosition(fPosition);
+        if (fSourceMode == "bb0nu") {
+            fSourceEpsilonMm = RequiredCathodeEpsilonMm(cfg);
+            const auto source = CathodeSourcePositionCm(fDriftGeometry, fSourceEpsilonMm);
+            fPosition = G4ThreeVector(source.x * cm, source.y * cm, source.z * cm);
+            fParticleGun->SetParticlePosition(fPosition);
+        } else if (cfg.GetString("geometry_mode", "builtin") != "builtin") {
+            throw std::runtime_error("bb0nu_volume requires a built-in cylinder");
+        }
         if (!cfg.HasKey("bb_isotope"))
             throw std::runtime_error("bb0nu: bb_isotope is required (Xe136 or Se82)");
         fBbIsotope = cfg.GetString("bb_isotope");
@@ -135,7 +139,7 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
                << " active_cathode_z_cm=" << fDriftGeometry.cathodeZ_cm
                << " active_L_cm=" << fDriftGeometry.activeLength_cm
                << " source_z_mm=" << fPosition.z() / mm;
-    } else if (fSourceMode == "bb0nu") {
+    } else if (fSourceMode == "bb0nu" || fSourceMode == "bb0nu_volume") {
         G4cout << " isotope=" << fBbIsotope << " Q_keV=" << fDoubleBeta->Info().qKeV
                << " daughter_Z=" << fDoubleBeta->Info().daughterZ
                << " epsilon_mm=" << fSourceEpsilonMm
@@ -183,8 +187,20 @@ bool PrimaryGeneratorAction::ThreadsSlit(const G4ThreeVector& point,
 }
 
 void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) {
-    if (fSourceMode == "bb0nu") {
-        auto attempts = fDoubleBeta->SampleAccepted([] { return G4UniformRand(); });
+    if (fSourceMode == "bb0nu" || fSourceMode == "bb0nu_volume") {
+        const auto uniform = [] { return G4UniformRand(); };
+        std::vector<DoubleBetaCandidate> attempts;
+        if (fSourceMode == "bb0nu_volume") {
+            const auto radius = ConfigManager::Instance().GetDouble("tpc_radius_cm", 10.);
+            const double r = radius * std::sqrt(uniform());
+            const double phi = 2.0 * M_PI * uniform();
+            const double z = fDriftGeometry.cathodeZ_cm + fDriftGeometry.activeLength_cm * uniform();
+            fPosition = G4ThreeVector(r * std::cos(phi), r * std::sin(phi), z) * cm;
+            attempts.push_back(fDoubleBeta->SampleCandidate(uniform));
+            attempts.back().accepted = true;
+        } else {
+            attempts = fDoubleBeta->SampleAccepted(uniform);
+        }
         for (auto& candidate : attempts) {
             if (candidate.accepted) {
                 candidate.eventId = event->GetEventID();
