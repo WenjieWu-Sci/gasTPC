@@ -1,0 +1,29 @@
+{
+  "physical_points": 15,
+  "absolute_pressures_bar": [
+    0.5,
+    1,
+    2
+  ],
+  "mixture_volume_or_mole_percent": [
+    90,
+    10
+  ],
+  "temperature_K": 293.15,
+  "B_kG": 0,
+  "source_name_version": "11.21",
+  "internal_banner_version": "11.20",
+  "checkout": "de8d2bb8b134407a2c9fb685181f65cff866b0a3",
+  "source_sha256": "efa3244aa7c033872864997ee005b50d3732a59080e3957d13be9bf6d9569cbc",
+  "binary_sha256": "4ab883f7cdd44acb032495f56ed274f33c4031ef68a816cb20931efad2f5117a",
+  "SHA256_transport_csv": "08372863977f002280709e6b4df274f2356837ed9667fcd623c56967579cf5aa",
+  "total_real_collisions": 6000000000,
+  "max_final_energy_bin_count": 0.0,
+  "max_abs_relative_CT_CL_difference_converted_vs_stdout": 0.00017836920001537506,
+  "RM48_initialization": [
+    "54217137           0         0"
+  ],
+  "uncertainty_note": "CT_error_percent/CL_error_percent use 0.5*sqrt(relative_D_error^2+relative_vd_error^2), with covariance unavailable. Separate printed_error_percent columns are the solver output. Physics-model/systematic uncertainty is unquantified. Shared initialization can correlate points.",
+  "interpretation": "B=0. CT is a single transverse Cartesian component; units mm/sqrt(cm). D is in cm2/s. Attachment and ionisation are per cm. Neither process was resolved in the sampled 0-2 eV window.",
+  "verification": "summarize.py checks raw gas names/percentages, temperature, absolute P, E/B, range, thermal and Penning flags, requested real-collision count, final energy bin, reconstructed CT/CL vs printed, input/log and binary/source hashes, unique physical coverage."
+}
