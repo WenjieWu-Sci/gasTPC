@@ -9,6 +9,7 @@
 #include "G4Event.hh"
 #include "G4SystemOfUnits.hh"
 
+#include <iomanip>
 #include <limits>
 #include <stdexcept>
 
@@ -36,14 +37,29 @@ void TPCHit::Print() {
 
 EventAction::EventAction(RunAction* runAction, const IonizationModel& ionizationModel)
     : fRunAction(runAction), fIonizationModel(ionizationModel)
-{}
+{
+    auto& cfg = ConfigManager::Instance();
+    if (cfg.GetBool("record_alpha_length", false)) {
+        fAlphaLengthFile.open(cfg.GetString("output_file", "output") + "_alpha_length.csv");
+        if (!fAlphaLengthFile) throw std::runtime_error("Cannot open alpha length file");
+        fAlphaLengthFile << "eventID,active_mm,total_mm\n" << std::setprecision(17);
+    }
+}
+
+void EventAction::AddAlphaStep(double length_mm, bool active) {
+    fTotalLength_mm += length_mm;
+    if (active) fActiveLength_mm += length_mm;
+}
 
 void EventAction::BeginOfEventAction(const G4Event* /*event*/) {
     fHits.clear();
+    fActiveLength_mm = fTotalLength_mm = 0.0;
 }
 
 void EventAction::EndOfEventAction(const G4Event* event) {
     const int evtID = event->GetEventID();
+    if (RecordsAlphaLength())
+        fAlphaLengthFile << evtID << ',' << fActiveLength_mm << ',' << fTotalLength_mm << '\n';
 
     // Only the explicitly separated per-hit Eion feeds W conversion and weights.
     std::vector<double> eion_eV;

@@ -44,7 +44,11 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
             ->GetVolume()
             ->GetLogicalVolume();
 
-    if (vol->GetName() != fDriftVolumeName) return;
+    const bool active = vol->GetName() == fDriftVolumeName;
+    if (fEventAction->RecordsAlphaLength() && step->GetTrack()->GetTrackID() == 1 &&
+        step->GetTrack()->GetDefinition()->GetPDGEncoding() == 1000020040)
+        fEventAction->AddAlphaStep(step->GetStepLength() / mm, active);
+    if (!active) return;
     if (fEntry.is_open() && step->GetTrack()->GetTrackID()==1) {
         int id=G4RunManager::GetRunManager()->GetCurrentEvent()->GetEventID();
         if (id!=fLastEntry) {

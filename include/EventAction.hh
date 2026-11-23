@@ -6,6 +6,7 @@
 #include "IonizationModel.hh"
 #include "G4UserEventAction.hh"
 
+#include <fstream>
 #include <vector>
 
 class RunAction;
@@ -21,7 +22,13 @@ public:
     /// Called by SteppingAction for every qualifying step.
     void AddHit(const TPCHit& hit);
 
+    bool RecordsAlphaLength() const { return fAlphaLengthFile.is_open(); }
+    void AddAlphaStep(double length_mm, bool active);
+
 private:
+    std::ofstream        fAlphaLengthFile;
+    double               fActiveLength_mm = 0.0;
+    double               fTotalLength_mm = 0.0;
     RunAction*           fRunAction;
     const IonizationModel& fIonizationModel;
     std::vector<TPCHit>  fHits;
