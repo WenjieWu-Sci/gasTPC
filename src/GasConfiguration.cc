@@ -80,6 +80,8 @@ GasProperties LoadGasConfiguration(ConfigManager& merged,
         }
     }
     // Commit the merged settings only after all gas inputs have passed validation.
+    if (gas.wValue <= 0 || gas.fanoFactor < 0)
+        throw std::runtime_error("Mixture requires explicit w_value_eV and fano_factor");
     merged = combined;
     std::ostringstream message;
     message << std::setprecision(12)

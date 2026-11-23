@@ -61,13 +61,13 @@ void EventAction::EndOfEventAction(const G4Event* event) {
     if (RecordsAlphaLength())
         fAlphaLengthFile << evtID << ',' << fActiveLength_mm << ',' << fTotalLength_mm << '\n';
 
-    // Only the explicitly separated per-hit Eion feeds W conversion and weights.
+    const bool useTotal = ConfigManager::Instance().GetBool("ionization_from_total_edep", false);
     std::vector<double> eion_eV;
     std::vector<double> drift_cm;
     eion_eV.reserve(fHits.size());
     drift_cm.reserve(fHits.size());
     for (const auto& hit : fHits) {
-        eion_eV.push_back(hit.ionizationEnergyDeposit / eV);
+        eion_eV.push_back((useTotal ? hit.energyDeposit : hit.ionizationEnergyDeposit) / eV);
         drift_cm.push_back(hit.driftDistance_cm);
     }
     EventIonization ionization;

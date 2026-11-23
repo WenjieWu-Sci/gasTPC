@@ -74,6 +74,24 @@ G4VPhysicalVolume* DetectorConstruction::Construct() {
 void DetectorConstruction::DefineGasMaterial(const std::string& gasName) {
     auto* nist = G4NistManager::Instance();
 
+    if (gasName == "NeCO2_90_10" || gasName == "ArCO2_90_10" || gasName == "XeCO2_90_10") {
+        auto* noble = nist->FindOrBuildElement(gasName.substr(0, 2));
+        auto* carbon = nist->FindOrBuildElement("C");
+        auto* oxygen = nist->FindOrBuildElement("O");
+        const double mass = (0.9*noble->GetA() + 0.1*carbon->GetA() + 0.2*oxygen->GetA());
+        const auto eos = ComputeIdealGasEOS(mass/(g/mole), fGasPressure_bar);
+        if (auto* existing = G4Material::GetMaterial(gasName, false)) {
+            if (!SameMaterialNumber(existing->GetDensity(), eos.rho_g_per_cm3*g/cm3))
+                throw std::runtime_error("Mixture material density conflict");
+            return;
+        }
+        auto* gas = new G4Material(gasName, eos.rho_g_per_cm3*g/cm3, 3,
+                                   kStateGas, 293.15*kelvin, fGasPressure_bar*bar);
+        gas->AddElement(noble, 0.9*noble->GetA()/mass);
+        gas->AddElement(carbon, 0.1*carbon->GetA()/mass);
+        gas->AddElement(oxygen, 0.2*oxygen->GetA()/mass);
+        return;
+    }
     if (gasName == "Ne" || gasName == "Ar" || gasName == "Xe") {
         // Adopted nominal Z=1 ideal EOS; not a real-gas EOS validation.
         const std::string name = gasName + "Gas";
@@ -152,6 +170,8 @@ void DetectorConstruction::DefineGasMaterial(const std::string& gasName) {
 }
 
 static G4Material* GetGasMaterial(const std::string& gasName) {
+    if (gasName == "NeCO2_90_10" || gasName == "ArCO2_90_10" || gasName == "XeCO2_90_10")
+        return G4Material::GetMaterial(gasName);
     if (gasName == "Ne") return G4Material::GetMaterial("NeGas");
     if (gasName == "Ar") {
         G4Material* m = G4Material::GetMaterial("ArGas", false);
