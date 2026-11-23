@@ -115,7 +115,8 @@ def select_region(counts, readable, cell_ids, primary, fraction=REGION_FRACTION)
     return mask, "OK"
 
 
-def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT, w_eV=W_EV, batch_assignment=False, record_occupancy=False):
+def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT, w_eV=W_EV, batch_assignment=False, record_occupancy=False,
+                  record_channel_counts=False):
     cells = layout["cells"]
     ids = [cell["cell_id"] for cell in cells]
     counts = np.zeros(len(cells), dtype=np.int64)
@@ -187,6 +188,8 @@ def respond_event(event, steps, layout, diffusion_seed, enc_seed, ct=CT, w_eV=W_
     }
     if record_occupancy:
         result["M_hit"] = int(np.count_nonzero(counts[layout["readable"]]))
+    if record_channel_counts:
+        result["channel_counts"] = counts
     return result, sparse
 
 
