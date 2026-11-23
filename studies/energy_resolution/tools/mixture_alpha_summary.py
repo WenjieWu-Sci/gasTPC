@@ -48,23 +48,33 @@ def width(pads,scale,enc,capped):
     n=len(loc)
     q25,q75=np.percentile(loc,[25,75])
     h=n**(-.2)*np.hypot(min(np.std(loc,ddof=1),(q75-q25)/1.349),np.sqrt(np.mean(noise**2)))
-    if h<=0:
+    # Sub-electron bandwidth resolves ADC charge quanta instead of a continuous peak.
+    if h<=0 or (capped and enc==0 and h < scale/2):
         return {},None
     sigma=np.hypot(h,sd)
     weight=weight/(n*sigma*np.sqrt(2*np.pi))
     def density(t):
         return np.dot(weight,np.exp(-.5*((t-x)/sigma)**2))
     grid=np.linspace(x.min()-6*sigma.max(),x.max()+6*sigma.max(),2049)
-    den=np.array([density(v) for v in grid])
-    idx=den.argmax()
-    mode=minimize_scalar(lambda v:-density(v),bounds=(grid[idx-1],grid[idx+1]),method="bounded").x
-    half=density(mode)/2
-    edges=np.flatnonzero(np.diff(den>half))
-    left=edges[grid[edges]<mode]
-    right=edges[grid[edges+1]>mode]
-    if not(len(left) and len(right)):
-        return {},(grid,den)
-    lo,hi=[brentq(lambda v:density(v)-half,grid[i],grid[i+1]) for i in (left[-1],right[0])]
+    for attempt in range(2):
+        den=np.array([density(v) for v in grid])
+        idx=den.argmax()
+        mode=minimize_scalar(lambda v:-density(v),bounds=(grid[idx-1],grid[idx+1]),method="bounded").x
+        half=density(mode)/2
+        edges=np.flatnonzero(np.diff(den>half))
+        left=edges[grid[edges+1]<=mode]
+        right=edges[grid[edges]>=mode]
+        if len(left) and len(right) and den[idx]>half:
+            lo,hi=[brentq(lambda v:density(v)-half,grid[i],grid[i+1]) for i in (left[-1],right[0])]
+            if lo < mode < hi:
+                break
+        if attempt==1:
+            return {},(grid,den)
+        # An ADC pile-up can be much narrower than the full wall-loss tail.
+        # Resolve both sides of the dominant cluster before interpolating half height.
+        anchors=np.unique(np.r_[np.percentile(loc,[10,25,50,75,90]),grid[idx]])
+        offsets=np.linspace(-8,8,129)*sigma.min()
+        grid=np.unique(np.r_[grid,(anchors[:,None]+offsets).ravel()])
     return dict(mode_keV=mode,FWHM_keV=hi-lo,R_pct=100*(hi-lo)/mode,
                 half_height_intervals=len(edges)//2,bandwidth_keV=h),(grid,den)
 
