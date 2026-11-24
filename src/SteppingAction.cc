@@ -29,6 +29,12 @@ SteppingAction::SteppingAction(EventAction* eventAction)
     if (cfg.GetString("source_mode","fixed")=="cathode_bore_alpha") {
         fEntry.open(cfg.GetString("output_file","output")+"_entry.csv");
         if (!fEntry) throw std::runtime_error("Cannot open primary entry file");
+        if (cfg.GetBool("record_alpha_projection",false)) {
+            fProjection.open(cfg.GetString("output_file","output")+"_projection.csv");
+            if (!fProjection) throw std::runtime_error("Cannot open projection file");
+            fProjection << "eventID,primary,s0_mm,s1_mm,step_mm,edep_keV,stop,exit\n"
+                        << std::setprecision(12);
+        }
         fEntryDirection = cfg.GetBool("record_entry_direction", false);
         fEntry << "eventID,entry_keV,x_mm,y_mm,z_mm";
         if (fEntryDirection) fEntry << ",dir_x,dir_y,dir_z";
@@ -62,6 +68,8 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
             }
             fEntry << '\n';
             fLastEntry=id;
+            fEntryPoint=pre->GetPosition();
+            fEntryAxis=pre->GetMomentumDirection();
         }
     }
 
@@ -76,6 +84,19 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
     if (!std::isfinite(eion) || eion < 0.0)
         throw std::runtime_error("SteppingAction: invalid Eion=Edep_total-NIEL");
     // No hidden NIEL tolerance: total-positive/pure-NIEL hits remain with Eion=0.
+    if (fProjection.is_open()) {
+        const auto id=G4RunManager::GetRunManager()->GetCurrentEvent()->GetEventID();
+        const bool primary=step->GetTrack()->GetTrackID()==1;
+        if (id==fLastEntry && (primary || edep>0)) {
+            const auto post=step->GetPostStepPoint();
+            fProjection << id << ',' << primary << ','
+                        << (step->GetPreStepPoint()->GetPosition()-fEntryPoint).dot(fEntryAxis)/mm << ','
+                        << (post->GetPosition()-fEntryPoint).dot(fEntryAxis)/mm << ','
+                        << step->GetStepLength()/mm << ',' << edep/keV << ','
+                        << (primary && post->GetKineticEnergy()==0.) << ','
+                        << (primary && post->GetStepStatus()==fGeomBoundary) << '\n';
+        }
+    }
     if (edep <= 0.0) return;
 
     // ---- Kinematics ------------------------------------------------------

@@ -9,6 +9,7 @@
 
 #include "G4UserSteppingAction.hh"
 #include "DriftGeometry.hh"
+#include "G4ThreeVector.hh"
 
 #include <string>
 #include <fstream>
@@ -23,6 +24,8 @@ public:
     void UserSteppingAction(const G4Step* step) override;
 
 private:
+    std::ofstream fProjection;
+    G4ThreeVector fEntryPoint, fEntryAxis;
     std::ofstream fEntry;
     bool fEntryDirection = false;
     int fLastEntry = -1;
