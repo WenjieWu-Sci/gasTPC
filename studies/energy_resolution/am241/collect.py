@@ -45,6 +45,7 @@ def concatenate(destination, batches):
                     if not offset:
                         expected = header
                         out.write(header)
+                        out.flush()
                     if header != expected:
                         raise ValueError(f"Schema mismatch in {batch / filename}")
                     # Drop the header and replace the leading index only; no float formatting.
@@ -53,6 +54,9 @@ def concatenate(destination, batches):
                                     'idx=$1+offset; sub(/^[^,]+,/, ""); print idx "," $0}',
                                     batch / filename], stdout=out, check=True)
                     offset += count
+            with (stage / filename).open("rb") as check:
+                if check.readline() != expected:
+                    raise ValueError(f"Output header mismatch in {filename}")
     publish_directory(destination, write)
 
 
