@@ -5,8 +5,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
-from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.ticker import FuncFormatter, MultipleLocator
 import numpy as np
 import pandas as pd
 
@@ -37,68 +36,72 @@ def load_counts(path, layout):
         assert labels.is_unique and set(labels) == set(layout.index)
         assert counts.shape == (10000, 98) and counts.dtype.kind in "iu"
         assert len(np.unique(data["event_id"])) == len(counts) and counts.min() >= 0
-        return counts[:, labels.get_indexer(layout.index)]
+        ordered = counts[:, labels.get_indexer(layout.index)]
+        primary = data["primary"]
+        assert np.all(primary > 0) and np.array_equal(primary, ordered.sum(axis=1) + data["outside"])
+        leakage = ordered[:, ~layout.readable].sum(axis=1) / primary
+        return ordered, 100 * np.percentile(leakage, [16, 50, 84])
 
 
-def draw_panel(ax, occupancy, counts, layout, source_title, summaries):
-    # Equal log-charge bins, normalized to each pad's largest positive bin.
-    # The lower axis shows occupancy so zeros remain explicit.
-    edges = np.arange(-0.06, 5.75, 0.12)
-    for i, (label, pad) in enumerate(layout.iterrows()):
-        values = counts[:, i]
+def draw_panel(fig, block, counts, layout, group, ymax):
+    grid = block.subgridspec(3, 1, height_ratios=[4.4, .7, .8], hspace=.15)
+    ax = fig.add_subplot(grid[0])
+    occ = fig.add_subplot(grid[1], sharex=ax)
+    labels = fig.add_subplot(grid[2], sharex=ax)
+    labels.set_axis_off()
+    color = COLORS[group]
+    edges = np.arange(0, ymax + 500, 500)
+    for i, (channel, values) in enumerate(zip(layout.index, counts.T)):
         hits = values[values > 0]
-        color = COLORS[int(pad.group)]
-        fractions = len(hits) / len(values)
-        occupancy.bar(i, fractions, width=0.76, color=color)
-        q16, median, q84 = np.percentile(values, [16, 50, 84])
-        summaries.append(dict(channel=label, group=GROUPS[int(pad.group)], events=len(values),
-                              hit_fraction=fractions, mean_e=values.mean(), q16_e=q16,
-                              median_e=median, q84_e=q84, max_e=values.max(),
-                              median_positive_e=np.median(hits) if len(hits) else np.nan))
-        if not len(hits):
-            continue
-        density, _ = np.histogram(np.log10(hits), bins=edges)
-        assert density.sum() == len(hits)
-        width = 0.44 * density / density.max()
-        ax.stairs(i + width, edges, baseline=i - width, orientation="horizontal",
-                  fill=True, color=color, alpha=0.83, linewidth=0)
-        ax.plot(i, np.log10(np.median(hits)), ".", color="#252a30", ms=2)
-    ax.set_title(source_title, fontsize=10, loc="left", pad=2)
-    ax.set_xlim(-0.7, len(layout) - 0.3)
-    ax.set_ylim(-0.16, 5.56)
-    ax.set_yticks(range(6), ["1", "10", "100", "1k", "10k", "100k"])
-    ax.set_ylabel("Pad charge (e⁻)")
-    ax.tick_params(axis="x", labelbottom=False)
-    ax.grid(axis="y", lw=0.45, alpha=0.25)
-    occupancy.set_ylim(0, 1.03)
-    occupancy.set_yticks([0, 1], ["0", "100"])
-    occupancy.set_ylabel("Hit %", fontsize=8)
-    occupancy.set_xticks(range(len(layout)), [v.replace("ADC","").replace("-IN","/") for v in layout.index],
-                         rotation=90, fontsize=7)
-    for axis in [ax, occupancy]:
-        axis.spines[["top", "right"]].set_visible(False)
+        occ.bar(i, 100 * len(hits) / len(values), width=.64, color=color)
+        value = "—"
+        if len(hits):
+            density, _ = np.histogram(hits, bins=edges)
+            assert density.sum() == len(hits)
+            first, last = np.flatnonzero(density)[[0, -1]]
+            width = .42 * density[first:last+1] / density.max()
+            ax.stairs(i + width, edges[first:last+2], baseline=i-width, orientation="horizontal",
+                      fill=True, color=color, alpha=.85, linewidth=0)
+            median = np.median(hits)
+            value = f"{median:,.1f}".removesuffix(".0")
+            ax.plot(i, median, ".", color="#17212a", ms=3)
+        labels.text(i, .68, channel.replace("ADC","").replace("-IN","/"), ha="center", fontsize=8.5)
+        labels.text(i, .09, value, ha="center", fontsize=8.5)
+    for y, title in [(.68, "ADC/IN"), (.09, "Median (e⁻)")]:
+        labels.text(-.65, y, title, ha="right", fontsize=8.5)
+    ax.set_title(GROUPS[group], color=color, fontsize=12, loc="left", weight="bold", pad=4)
+    ax.set_xlim(-.6, len(layout)-.4)
+    ax.set_ylim(0, ymax)
+    ax.yaxis.set_major_locator(MultipleLocator(40000 if ymax>120000 else 20000))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda x, pos: f"{x/1000:g}k" if x else "0"))
+    ax.axhline(40000, color="#373c40", lw=1.05, ls="--", zorder=3)
+    ax.set_ylabel("Charge (e⁻)")
+    ax.grid(axis="y", color="#c9ced3", alpha=.5, linewidth=.6)
+    occ.set_ylabel("Hit %", fontsize=9)
+    occ.set_ylim(0, 105)
+    occ.set_yticks([0, 100])
+    for axis in (ax, occ):
+        axis.tick_params(axis="x", bottom=False, labelbottom=False)
+        axis.spines[["top","right"]].set_visible(False)
 
 
-def make_page(gas, bar, field, arrays, layout):
-    fig = plt.figure(figsize=(17.2, 9.2))
-    grid = fig.add_gridspec(5, 2, height_ratios=[3.1,.53,.52,3.1,.53],
-                            left=.055,right=.99,top=.865,bottom=.09,hspace=.13,wspace=.09)
-    rows = []
-    for col, (key, desc) in enumerate(SOURCES.items()):
-        for start, position in [(0, 0), (49, 3)]:
-            ax = fig.add_subplot(grid[position, col])
-            occ = fig.add_subplot(grid[position+1, col], sharex=ax)
-            summaries = []
-            draw_panel(ax, occ, arrays[key][:,start:start+49], layout.iloc[start:start+49], desc, summaries)
-            for item in summaries:
-                rows.append(dict(gas=gas, pressure_mbar=round(1000*bar), source=key, field_V_cm=field, **item))
-    fig.suptitle(f"{gas}/CO₂ (90:10)     {bar*1000:.0f} mbar     {field} V/cm", x=.055, y=.98, ha="left", fontsize=19)
-    handles = [Patch(color=c,label=g) for c,g in zip(COLORS,GROUPS)]
-    handles.append(Line2D([],[],marker=".",ls="",color="#252a30",label="Median when hit"))
-    fig.legend(handles=handles, loc="upper right",bbox_to_anchor=(.995,.99),frameon=False,ncol=4)
-    fig.text(.055,.918,"Violin width shows the distribution among positive charges per log bin. Bars give the fraction of all 10,000 events with charge on each pad.",fontsize=11)
-    fig.text(.055,.019,"Pad labels use ADC/input. Charge is integrated before electronics noise and saturation.",fontsize=10)
-    return fig, rows
+def make_page(gas, bar, field, source, counts, layout, leak, ymax):
+    fig = plt.figure(figsize=(15.5, 9.4))
+    grid = fig.add_gridspec(2, 1, left=.087, right=.982, top=.835, bottom=.076, hspace=.25)
+    for group in (0, 1):
+        keep = layout.group == group
+        draw_panel(fig, grid[group], counts[:, keep], layout[keep], group, ymax)
+    fig.suptitle(f"{gas}/CO₂ (90:10)    {round(1000*bar)} mbar    {field} V/cm",
+                 x=.055, y=.975, ha="left", fontsize=20, weight="bold")
+    fig.text(.982, .95, SOURCES[source], ha="right", fontsize=14)
+    fig.text(.055, .904, "Leakage to the other 49 bonded pads  ·  "
+             f"median {leak[1]:g}%   (16th–84th percentiles: {leak[0]:g}%–{leak[2]:g}%)",
+             fontsize=13)
+    fig.text(.055, .866, "Leakage denominator: all primary electrons per event.    "
+             "Dashed line: 40,000 e⁻ channel range.    Charge shown before clipping.", fontsize=10)
+    fig.text(.055, .025, "Violins and printed medians use positive charges. A dash means zero hits.  "
+             "Hit fraction and leakage include all 10,000 events.", fontsize=10)
+    return fig
 
 
 def main():
@@ -108,20 +111,28 @@ def main():
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     layout = ordered_layout()
+    limits = {}
+    for gas in ("Ne", "Ar"):
+        largest = 40000
+        for source in SOURCES:
+            for file in (args.root/"pads"/source).glob(f"{gas}-*bar-*Vcm.npz"):
+                with np.load(file) as data:
+                    largest = max(largest, data["pad_counts"][:, data["readable"]].max())
+        limits[gas] = 20000 * (int(largest)//20000 + 1)
     rows = []
-    with PdfPages(args.output/"alpha-pad-violins.pdf") as pdf:
-        for gas in ("Ne", "Ar"):
-            for bar in (.8, .9, 1.):
-                for field in FIELDS:
-                    filename = f"{gas}-{bar:g}bar-{field:g}Vcm.npz"
-                    arrays = {k:load_counts(args.root/"pads"/k/filename, layout) for k in SOURCES}
-                    fig, summaries = make_page(gas, bar, field, arrays, layout)
-                    rows.extend(summaries)
-                    pdf.savefig(fig)
-                    if (gas, bar, field) == ("Ne", 1., 100):
-                        fig.savefig(args.output/"Ne-1000mbar-100Vcm-pads.png",dpi=150)
-                    plt.close(fig)
-    pd.DataFrame(rows).to_csv(args.output/"alpha-pad-statistics.csv",index=False)
+    for source in SOURCES:
+        with PdfPages(args.output/f"alpha-pad-violins-{source}.pdf") as pdf:
+            for gas in ("Ne", "Ar"):
+                for bar in (.8,.9,1.):
+                    for field in FIELDS:
+                        path = args.root/"pads"/source/f"{gas}-{bar:g}bar-{field}Vcm.npz"
+                        counts, leak = load_counts(path, layout)
+                        rows.append([gas, round(bar*1000), source, field, *leak])
+                        fig = make_page(gas, bar, field, source, counts, layout, leak, limits[gas])
+                        pdf.savefig(fig)
+                        plt.close(fig)
+    pd.DataFrame(rows, columns=["gas","pressure_mbar","source","field_V_cm","p16_pct","median_pct",
+                                 "p84_pct"]).to_csv(args.output/"other-bonded-leakage.csv",index=False)
 
 
 if __name__ == "__main__":
