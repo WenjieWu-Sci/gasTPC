@@ -21,7 +21,7 @@ def read_sample(root, sample, source, field, layout):
     with np.load(root/sample/source/f"pads-{field}.npz") as z:
         ix = pd.Index(z["channel"]).get_indexer(layout.index)
         assert min(ix)>=0 and tuple(z["family"])==FAMILIES
-        q = z["counts"][:,:,1:][:,:,ix].transpose(1,2,0).transpose(2,0,1)
+        q = z["counts"][:,:,1:][:,:,ix]
         return q, z["counts"].sum(axis=2), int(z["denominator"]), z["event_id"]
 
 
@@ -34,9 +34,9 @@ def violin(pdf, q, layout, source, field, title, primary, ymax):
     leak=np.divide(q[:,~layout.readable].sum(axis=1),primary,out=np.zeros(len(q)),where=primary>0)
     p=np.percentile(100*leak,[16,50,84])
     fig.suptitle(f"{title}   ·   {field} V/cm",x=.055,y=.976,ha="left",weight="bold",fontsize=19)
-    fig.text(.055,.915,f"{SOURCE[source]}     Ne/CO₂ 90:10     800 mbar     10,000 alpha entries",fontsize=13)
+    fig.text(.055,.915,f"{SOURCE[source]}     Ne/CO₂ 90:10     800 mbar     {len(q):,} alpha entries",fontsize=13)
     fig.text(.055,.867,f"Other 49 bonded pads / all primary electrons: median {p[1]:g}%  (P16–P84: {p[0]:g}%–{p[2]:g}%).    "+("Dashed line: 40,000 e⁻." if ymax>40000 else "Charge scale enlarged; channel range 40,000 e⁻."),fontsize=10)
-    fig.text(.055,.025,"Violins and printed medians include positive pad charges only. Hit % includes every alpha entry. Charge before noise and clipping.",fontsize=10)
+    fig.text(.055,.025,"Violins and printed medians include positive pad charges only. Hit % includes every entry in the indicated sample. Charge before noise and clipping.",fontsize=10)
     pdf.savefig(fig);plt.close(fig)
 
 
@@ -98,6 +98,12 @@ def main(root, old, out):
                             unit=20000 if title in COMPONENT[:2] else 500
                             ymax=unit*(1+int(arr[:,layout.readable].max())//unit)
                             violin(violins,arr,layout,source,field,title,prim.sum(axis=1),ymax)
+                        branch = pd.read_csv(root/sample/source/"events.csv").set_index("event_id").loc[ids,"alpha_birth_keV"].round().to_numpy()
+                        for line in (5486,5443,5388):
+                            keep = branch == line
+                            arr = q[keep,0]
+                            violin(violins,arr,layout,source,field,f"Alpha family · {line} keV branch",
+                                   prim[keep].sum(axis=1),20000*(1+int(arr[:,layout.readable].max())//20000))
                         slug="assembly" if source=="assembly" else "exit_5486"
                         with np.load(old/"pads"/slug/f"Ne-0.8bar-{field}Vcm.npz") as z:
                             mono=z["pad_counts"][:,z["red25"]].sum(axis=1)*W/1000
@@ -117,7 +123,13 @@ def main(root, old, out):
         ("gamma-rates",rates,"sample source field_V_cm denominator any_bonded_hit red25_hit"),
         ("red25-spectra",spectra,"source field_V_cm component low_keV count_per_2keV"),
         ("red25-extra",differences,"source field_V_cm events extra_hit_events mean_extra_keV max_extra_keV")]:
-        pd.DataFrame(rows,columns=cols.split()).to_csv(out/(file+".csv"),index=False)
+        table = pd.DataFrame(rows,columns=cols.split())
+        if file == "gamma-pads":
+            from scipy.stats import beta
+            k,n = table.hit_events,table.denominator
+            table["hit_pct_low95"] = np.where(k>0,100*beta.ppf(.025,k,n-k+1),0)
+            table["hit_pct_high95"] = np.where(k<n,100*beta.ppf(.975,k+1,n-k),100)
+        table.to_csv(out/(file+".csv"),index=False)
 
 
 if __name__=="__main__":
