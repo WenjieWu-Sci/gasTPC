@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from studies.energy_resolution.tools.plot_alpha_pad_violins import draw_panel, ordered_layout
+from studies.energy_resolution.tools.fit_red25_spectra import render as render_fitted_spectra
 from studies.energy_resolution.tools.am241_pads import W, FIELDS, FAMILIES
 
 SOURCE = {"assembly":"Actual source assembly", "exit":"Branch-energy bore exit"}
@@ -60,25 +61,11 @@ def gamma_map(pdf,layout,hits,n,source,field,sample):
     pdf.savefig(fig);plt.close(fig)
 
 
-def spectrum_page(pdf,energies,source,field):
-    fig,axes=plt.subplots(2,1,figsize=(10.6,7.8),layout="constrained")
-    fig.suptitle(f"Central 25-pad energy   ·   {SOURCE[source]}   ·   {field} V/cm",fontsize=15)
-    for ax,edges,sub in [(axes[0],np.arange(0,5800+10,10),"Full spectrum"),(axes[1],np.arange(5130,5620+2,2),"Alpha peak region")]:
-        for (name,s),color,style in zip(energies.items(),["#444f5c","#0072b2","#cc580c"],[":","-","--"]):
-            c,_=np.histogram(s,edges)
-            ax.stairs(c/len(s)/np.diff(edges),edges,label=name,color=color,ls=style,linewidth=1.5)
-        ax.set(title=sub,xlabel="Reconstructed energy (keV)",ylabel="Probability / keV",xlim=(edges[0],edges[-1]))
-        if ax==axes[0]: ax.set_yscale("log")
-        ax.legend(fontsize=9)
-        ax.grid(axis="y",alpha=.2)
-    pdf.savefig(fig);plt.close(fig)
-
-
 def main(root, old, out):
     out.mkdir(parents=True,exist_ok=True)
     layout=ordered_layout()
     padrows=[]; rates=[]; spectra=[]; differences=[]
-    with PdfPages(out/"gamma-pad-maps.pdf") as maps,PdfPages(out/"red25-spectra.pdf") as spec:
+    with PdfPages(out/"gamma-pad-maps.pdf") as maps:
         for source in SOURCE:
             with PdfPages(out/f"violins-{source}.pdf") as violins:
                 for field in FIELDS:
@@ -111,7 +98,6 @@ def main(root, old, out):
                         full=total[:,red].sum(axis=1)*W/1000
                         assert np.all(full>=alpha) and len(mono)==n
                         energies={"5.486 MeV mono-alpha":mono,"Am-241 alpha family":alpha,"Am-241 all products":full}
-                        spectrum_page(spec,energies,source,field)
                         bins=np.arange(0,6000+2,2)
                         for label,e in energies.items():
                             c,_=np.histogram(e,bins);assert c.sum()==n
@@ -130,6 +116,8 @@ def main(root, old, out):
             table["hit_pct_low95"] = np.where(k>0,100*beta.ppf(.025,k,n-k+1),0)
             table["hit_pct_high95"] = np.where(k<n,100*beta.ppf(.975,k+1,n-k),100)
         table.to_csv(out/(file+".csv"),index=False)
+
+    render_fitted_spectra(pd.read_csv(out/"red25-spectra.csv"),out)
 
 
 if __name__=="__main__":
