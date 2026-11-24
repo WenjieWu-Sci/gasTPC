@@ -55,7 +55,7 @@ def process(root, data, library, gas, pressure_mbar, source):
         source_ids = pairing.assembly_event.to_numpy()
     assert len(np.unique(ids)) == len(ids) == len(np.unique(source_ids))
     events = events.loc[ids]
-    primary = events.n_e_primary_total.to_numpy(dtype=np.int64)
+    primary = events.n_e_primary_total.to_numpy(dtype=np.int64, copy=True)
     low_yield = primary < 0
     lookup = dict(zip(ids,range(len(ids))))
     selection = json.loads((work/"manifest.json").read_text())
