@@ -14,7 +14,7 @@ FIELDS = [60, 100, 150, 200]
 
 
 def event_groups(path):
-    names = ["eventID","x_mm","y_mm","drift_cm","n_e"]
+    names = ["eventID","x_mm","y_mm","drift_cm","n_e","edep_keV"]
     carry = None
     for chunk in pd.read_csv(path, usecols=names, chunksize=180000):
         if carry is not None:
@@ -24,6 +24,22 @@ def event_groups(path):
         yield from chunk[chunk.eventID != last].groupby("eventID",sort=False)
     if carry is not None:
         yield from carry.groupby("eventID",sort=False)
+
+
+def low_yield_counts(hits, w, fano, rng):
+    # Adjacent binomials with the same mean bracket the requested Fano variance.
+    energy = hits.edep_keV.to_numpy()
+    mean = energy.sum()*1000/w
+    assert 0 < mean < 1001 and 0 < fano < 1
+    trials = int(np.floor(mean/(1-fano)))
+    assert trials >= mean
+    v0 = mean*(1-mean/trials)
+    v1 = mean*(1-mean/(trials+1))
+    mix = (fano*mean-v0)/(v1-v0)
+    assert -1.e-9 <= mix <= 1+1.e-9
+    trials += int(rng.random()<mix)
+    total = rng.binomial(trials,mean/trials)
+    return rng.multinomial(total,energy/energy.sum()).astype(np.int32)
 
 
 def process(root, data, library, gas, pressure_mbar, source):
@@ -40,6 +56,7 @@ def process(root, data, library, gas, pressure_mbar, source):
     assert len(np.unique(ids)) == len(ids) == len(np.unique(source_ids))
     events = events.loc[ids]
     primary = events.n_e_primary_total.to_numpy(dtype=np.int64)
+    low_yield = primary < 0
     lookup = dict(zip(ids,range(len(ids))))
     selection = json.loads((work/"manifest.json").read_text())
     seed = selection["config"]["ionization_seed"] + 1000000
@@ -78,6 +95,12 @@ def process(root, data, library, gas, pressure_mbar, source):
         pos = np.ascontiguousarray(hits[["x_mm","y_mm","drift_cm"]],dtype=np.float64)
         pos[:,:2] -= offsets[0]
         n = np.ascontiguousarray(hits.n_e,dtype=np.int32)
+        if low_yield[idx]:
+            assert (n == -1).all()
+            cfg = selection["config"]
+            n = low_yield_counts(hits, cfg["w_value_eV"], cfg["fano_factor"],
+                                 _event_rng(seed,str(source_ids[idx]),"low-yield-ionization"))
+            primary[idx] = n.sum()
         assert n.min()>=0 and n.sum()==primary[idx] and (pos[:,2]>=0).all() and np.isfinite(pos).all()
         rng = _event_rng(seed,str(source_ids[idx]),"diffusion")
         draw = rng.standard_normal((int(n.sum()),2))
@@ -90,6 +113,7 @@ def process(root, data, library, gas, pressure_mbar, source):
         path = out/f"{name}-{field}Vcm.npz"
         tmp = path.with_suffix(".tmp.npz")
         np.savez_compressed(tmp, pad_counts=counts[:,i,1:99], outside=counts[:,i,0], primary=primary,
+                            low_yield=low_yield,
                             channel=mask.channel.to_numpy(dtype=str), red25=mask.red_frame.to_numpy(),
                             readable=mask.readable.to_numpy(), event_id=ids, source_id=source_ids, CT=ct[i],
                             diffusion_seed=seed, layout_sha256=sha256(layoutfile), red_mask_sha256=sha256(maskfile),
