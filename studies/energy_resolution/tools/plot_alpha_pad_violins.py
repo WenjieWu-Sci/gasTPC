@@ -43,14 +43,14 @@ def load_counts(path, layout):
         return ordered, 100 * np.percentile(leakage, [16, 50, 84])
 
 
-def draw_panel(fig, block, counts, layout, group, ymax):
+def draw_panel(fig, block, counts, layout, group, ymax, bin_width=500, tick_step=None):
     grid = block.subgridspec(3, 1, height_ratios=[4.4, .7, .8], hspace=.15)
     ax = fig.add_subplot(grid[0])
     occ = fig.add_subplot(grid[1], sharex=ax)
     labels = fig.add_subplot(grid[2], sharex=ax)
     labels.set_axis_off()
     color = COLORS[group]
-    edges = np.arange(0, ymax + 500, 500)
+    edges = np.arange(0, ymax + bin_width, bin_width)
     for i, (channel, values) in enumerate(zip(layout.index, counts.T)):
         hits = values[values > 0]
         occ.bar(i, 100 * len(hits) / len(values), width=.64, color=color)
@@ -72,7 +72,7 @@ def draw_panel(fig, block, counts, layout, group, ymax):
     ax.set_title(GROUPS[group], color=color, fontsize=12, loc="left", weight="bold", pad=4)
     ax.set_xlim(-.6, len(layout)-.4)
     ax.set_ylim(0, ymax)
-    ax.yaxis.set_major_locator(MultipleLocator(40000 if ymax>120000 else 20000))
+    ax.yaxis.set_major_locator(MultipleLocator(tick_step or (40000 if ymax>120000 else 20000)))
     ax.yaxis.set_major_formatter(FuncFormatter(lambda x, pos: f"{x/1000:g}k" if x else "0"))
     ax.axhline(40000, color="#373c40", lw=1.05, ls="--", zorder=3)
     ax.set_ylabel("Charge (e⁻)")
