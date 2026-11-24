@@ -89,6 +89,8 @@ if __name__=="__main__":
     parser.add_argument("--workers",type=int,default=6)
     args=parser.parse_args()
     with ProcessPoolExecutor(args.workers) as pool:
-        points = [p.parent for p in sorted(args.root.glob("*/*/deposit_projection.csv"))]
+        points = [args.root/scenario/f"{gas}-{mbar/1000:g}bar"
+                  for scenario in ("assembly","exit_5486") for gas in ("Ar","Ne")
+                  for mbar in (800,900,1000)]
         assert len(points)==12
         list(pool.map(profile,points))
