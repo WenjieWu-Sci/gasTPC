@@ -17,6 +17,7 @@ def render(root):
     figures=[plt.subplots(2,3,figsize=(12,6.7),layout="constrained",sharex="row",sharey="row")
              for _ in range(3)]
     for row,gas in enumerate(("Ne","Ar")):
+        extent = [-1,1]
         for col,mbar in enumerate((800,900,1000)):
             name=f"{gas}-{mbar/1000:g}bar"
             selections=json.loads((root/"assembly"/name/"selection.json").read_text())
@@ -29,6 +30,8 @@ def render(root):
                 ev=pd.read_csv(point/"events.csv")
                 df=pd.read_csv(point/"profile.csv").assign(**ids)
                 profiles.append(df)
+                support=df.loc[(df.gas_edep_keV_per_mm_event>0)|(df.alpha_path_mm>0)]
+                extent=[min(extent[0],support.low_mm.min()-1),max(extent[1],support.high_mm.max()+1)]
                 h,edges=np.histogram(ev.primary_max_projection_mm,bins=np.arange(0,251,.5))
                 assert h.sum()==len(ev)==meta["sample"]
                 ranges.append(pd.DataFrame(dict(low_mm=edges[:-1],high_mm=edges[1:],events=h,
@@ -48,7 +51,7 @@ def render(root):
                     if i==1:
                         a.fill_between(centers,df[key]-df.gas_edep_SE,df[key]+df.gas_edep_SE,
                                        color=color,alpha=.12)
-                    a.set_xlim(-4,92 if gas=="Ne" else 61)
+                    a.set_xlim(*extent)
             for _,axes in figures:
                 axes[row,col].set_title(f"{gas}/CO₂ (90:10)   ·   {mbar} mbar")
                 axes[row,col].grid(alpha=.21)
