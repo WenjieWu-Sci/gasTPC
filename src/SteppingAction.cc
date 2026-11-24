@@ -3,6 +3,7 @@
 
 #include "SteppingAction.hh"
 #include "G4RunManager.hh"
+#include "G4GeometryTolerance.hh"
 #include "G4Event.hh"
 #include <iomanip>
 #include "ConfigManager.hh"
@@ -105,7 +106,13 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
     const G4Track*      trk  = step->GetTrack();
 
     // +Z drift to the anode gas-side active surface; strict active-volume bounds.
-    const double driftDist_cm = DriftDistanceToAnode(pos.z() / cm, fDriftGeometry);
+    // The navigator can assign an active-volume point within one surface tolerance
+    // of the gas face. Preserve the recorded position and snap only its drift.
+    const double z = pos.z()/cm;
+    const double bounded = std::clamp(z, fDriftGeometry.cathodeZ_cm, fDriftGeometry.anodeZ_cm);
+    const double tolerance = G4GeometryTolerance::GetInstance()->GetSurfaceTolerance()/cm;
+    const double driftDist_cm = DriftDistanceToAnode(
+        std::abs(z-bounded)<=tolerance ? bounded : z, fDriftGeometry);
 
     // ---- Record hit ------------------------------------------------------
     // Eion, not total Edep, is the event-level W-conversion/allocation input.

@@ -5,6 +5,8 @@
 #include "ConfigManager.hh"
 
 #include <cmath>
+#include <iomanip>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -64,7 +66,11 @@ double DriftDistanceToAnode(double hitZ_cm, const DriftGeometry& geometry) {
     if (!std::isfinite(hitZ_cm))
         throw std::runtime_error("DriftGeometry: non-finite hit Z");
     const double drift = geometry.anodeZ_cm - hitZ_cm;
-    if (!std::isfinite(drift) || drift < 0.0 || drift > geometry.activeLength_cm)
-        throw std::runtime_error("DriftGeometry: hit outside active gas surfaces");
+    if (!std::isfinite(drift) || drift < 0.0 || drift > geometry.activeLength_cm) {
+        std::ostringstream msg;
+        msg << std::setprecision(17) << "DriftGeometry: hit z=" << hitZ_cm
+            << " cm outside [" << geometry.cathodeZ_cm << "," << geometry.anodeZ_cm << "]";
+        throw std::runtime_error(msg.str());
+    }
     return drift;
 }
