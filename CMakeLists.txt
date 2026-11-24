@@ -76,3 +76,9 @@ file(COPY ${PROJECT_SOURCE_DIR}/gdml   DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
 # ============================================================
 install(TARGETS gasTPC DESTINATION bin)
 install(DIRECTORY macros config gdml DESTINATION share/gasTPC)
+
+# Optional study driver using the same detector and electromagnetic physics as gasTPC.
+add_executable(am241-study EXCLUDE_FROM_ALL studies/energy_resolution/am241/transport.cc
+    src/ConfigManager.cc src/DetectorConstruction.cc src/DriftGeometry.cc src/ElectricField.cc
+    src/PhysicsList.cc)
+target_link_libraries(am241-study PRIVATE ${Geant4_LIBRARIES})
