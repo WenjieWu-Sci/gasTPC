@@ -14,7 +14,7 @@ from scipy.special import xlogy
 from .am241_pads import FIELDS, W
 from .fit_red25_enc import VIEWS, fit_window
 from .fit_red25_spectra import BRANCH, FAMILY, FULL, LINE_KEV, MONO
-from .red25_enc_study import BANDWIDTH, ENC, GRID, METRICS, peak_metrics, samples
+from .red25_enc_study import BANDWIDTH, ENC, GRID, METRICS, TRUTH, peak_metrics, samples
 
 # Covers the reference peak grid and the largest fit window plus a 15-keV shift.
 X = np.arange(5120.,5580.01,.5)
@@ -30,6 +30,10 @@ def fold_densities(energies, sigma, weights, branch):
     direct = weights @ kernels
     if branch is None:
         return direct, direct
+    return direct, branch_weights(weights,branch) @ kernels
+
+
+def branch_weights(weights,branch):
     # Fix the relative strengths of the three primary lines in the template.
     # Preserve the observed total fraction and shapes of all other transitions.
     major = np.isin(branch, LINES)
@@ -38,7 +42,7 @@ def fold_densities(energies, sigma, weights, branch):
     for line, fraction in zip(LINES, BRANCH/BRANCH.sum()):
         ix = branch == line
         weighted[:,ix] *= (fraction*total / weights[:,ix].sum(axis=1))[:,None]
-    return direct, weighted @ kernels
+    return weighted
 
 
 def match_template(edges, target, template):
@@ -66,7 +70,7 @@ def one_case(folds, edges, enc, noise, key, nrep):
         sigma = W/1000*enc*np.sqrt(h) if noise and enc else np.full(len(e),BANDWIDTH)
         d,t = fold_densities(e,sigma,w,branch)
         direct.append(d); templates.append(t)
-    curves, fold_rows, values = [], [], []
+    fold_rows, values = [], []
     for i in range(nrep+1):
         predicted = np.zeros_like(GRID)
         observed = direct[0][i,CENTRAL]+direct[1][i,CENTRAL]
@@ -86,8 +90,6 @@ def one_case(folds, edges, enc, noise, key, nrep):
                                     fit_R_pct=vals[2],target_R_pct=ref[2]))
         # Sum both held-out predictions first, then measure the connected FWHM.
         values.append(np.r_[peak_metrics(predicted),peak_metrics(observed)])
-        if i==0:
-            curves = pd.DataFrame(dict(**key,energy_keV=GRID,direct=observed,template=predicted))
     values = np.array(values)
     row = dict(**key,n_events=sum(len(f[0]) for f in folds),bootstrap_replicas=nrep,
                kernel_estimator_keV=0. if noise and enc else BANDWIDTH,
@@ -96,7 +98,7 @@ def one_case(folds, edges, enc, noise, key, nrep):
         for k,metric in enumerate(METRICS):
             row[f"{name}_{metric}"]=arr[0,k]
             row[f"{name}_{metric}_stat"]=arr[1:,k].std(ddof=1)
-    return row,fold_rows,curves
+    return row,fold_rows
 
 
 def analyze(args):
@@ -109,7 +111,7 @@ def analyze(args):
         n=len(ix)
         return np.vstack([np.ones(n),rng.multinomial(n,np.full(n,1/n),size=nrep)]).astype("f")
     resampling = {k:[fold_weights(ix) for ix in halves] for k in ("mono","tagged")}
-    rows,checks,curves = [],[],[]
+    rows,checks = [],[]
     for view,charges,sel in views:
         mixed=view in (FULL,FAMILY)
         for enc in ENC:
@@ -129,33 +131,161 @@ def analyze(args):
                 if enc==0 and noise:
                     row=dict(row,mode=mode)
                     fs=[dict(r,mode=mode) for r in fs]
-                    cs=cs.assign(mode=mode)
                 else:
-                    row,fs,cs=one_case(folds,edges,enc,noise,key,nrep)
-                rows.append(row);checks.extend(fs);curves.append(cs)
-    return pd.DataFrame(rows),pd.DataFrame(checks),pd.concat(curves)
+                    row,fs=one_case(folds,edges,enc,noise,key,nrep)
+                rows.append(row);checks.extend(fs)
+    return pd.DataFrame(rows),pd.DataFrame(checks)
 
 
-def render(out,rows,curves,gaussian):
+# Plot the shoulders of every populated alpha line, including those outside the fit window.
+DISPLAY_ENERGY = np.arange(4300.,5600.01,.5)
+LINE_ORDER = (5486,5443,5388,5544,5511,5470,5416,5322,5244,5225)
+LINE_COLORS = ("#8251a0","#39a177","#c48224","#c4497e","#527dad","#9a6844",
+               "#738e33","#596671","#a79b32","#8c4eff")
+FAMILY_NAMES = ("α", "nuclear γ", "other prompt", "recoil")
+
+
+def split_curves(energy, widths, labels, origins, event_weights):
+    by_line = {line:np.zeros_like(DISPLAY_ENERGY) for line in np.unique(labels)}
+    by_origin = {kind:np.zeros_like(DISPLAY_ENERGY) for kind in np.unique(origins)}
+    direct = np.zeros_like(DISPLAY_ENERGY)
+    for start in range(0,len(energy),256):
+        sl = slice(start,start+256)
+        sig = widths[sl,None]
+        z = (DISPLAY_ENERGY[None,:]-energy[sl,None])/sig
+        kernels = np.exp(-.5*z*z)/(np.sqrt(2*np.pi)*sig)
+        direct += kernels.sum(axis=0)
+        kernels *= event_weights[sl,None]
+        for tags, dest in ((labels,by_line),(origins,by_origin)):
+            for tag in np.unique(tags[sl]):
+                dest[tag] += kernels[tags[sl]==tag].sum(axis=0)
+    np.testing.assert_allclose(sum(by_line.values()),sum(by_origin.values()),atol=1e-10)
+    return direct,by_line,by_origin
+
+
+def component_page(pdf,view,source,field,mode,train,cases,lines):
+    has_accompanying=view in (FULL,TRUTH)
+    ncol=4 if has_accompanying else 3
+    fig,axes=plt.subplots(5,ncol,figsize=(4*ncol,10.8),sharex="col",
+                          gridspec_kw=dict(width_ratios=[1.15,1.1,.72]+([1.] if has_accompanying else [])))
+    fig.subplots_adjust(left=.068 if has_accompanying else .081,right=.986,bottom=.095,top=.825,hspace=.42,wspace=.34)
+    fig.suptitle(f"{view}    ·    {source}    ·    {field} V/cm    ·    {mode}",y=.989,fontsize=17)
+    first = cases[0][-1]
+    fig.text(.5,.947,f"Ne/CO₂ 90:10, 800 mbar   |   template fold {'AB'[train]} ({int(first.template_events):,} MC events)"
+             f"   →   validation fold {'BA'[train]} ({int(first.target_events):,} separate MC events)",
+             ha="center",fontsize=11)
+    headers = ["Peak region","All α branches · log scale","Fit − validation MC"]
+    if has_accompanying: headers.append("By charge origin · log scale")
+    for ax,title in zip(axes[0],headers): ax.set_title(title,fontsize=11)
+    colors = {line:LINE_COLORS[i%len(LINE_COLORS)] for i,line in enumerate(lines)}
+    legend_handles={}
+    origin_handles={}
+    for row,(enc,obs,pieces,origin,r) in enumerate(cases):
+        ax,logax,res=axes[row,:3]
+        total=sum(pieces.values())
+        for a in (ax,logax):
+            for line,curve in pieces.items():
+                # For a single-line sample this component coincides with the total.
+                values = np.where(curve>=1e-8,curve,np.nan) if a==logax else curve
+                label=f"{line} keV"
+                h,=a.plot(DISPLAY_ENERGY,values,color=colors[line],lw=1.2)
+                legend_handles[label]=h
+        h,=ax.plot(DISPLAY_ENERGY,obs,color="#214d7e",lw=1.8,label="Validation MC")
+        legend_handles["Validation MC"]=h
+        h,=ax.plot(DISPLAY_ENERGY,total,color="#cb412b",ls="--",lw=1.6,label="Template sum")
+        legend_handles["Template sum"]=h
+        ax.set_ylim(bottom=0);ax.set_ylabel(f"ENC {enc} e⁻\nDensity (1/keV)",fontsize=9)
+        ax.text(.02,.96,f"Peak {r.fit_mode_keV:.1f} keV\nFWHM {r.fit_FWHM_keV:.1f} keV\n"
+                f"R: fit {r.fit_R_pct:.3f}%\nMC {r.target_R_pct:.3f}%",
+                transform=ax.transAxes,va="top",fontsize=8)
+        lo,hi=fit_window(source,view in (FULL,FAMILY),enc)
+        in_window=(DISPLAY_ENERGY>=lo)&(DISPLAY_ENERGY<=hi)
+        res.axhline(0,color=".5",lw=.7)
+        res.plot(DISPLAY_ENERGY[in_window],(total-obs)[in_window]*1e3,color="#444b56",lw=1.)
+        logax.set(yscale="log",ylim=(1e-8,max(.04,1.25*total.max())))
+        # Keep the source region in view even if a rare branch is absent in a fold.
+        lower=4400 if 5416 in lines else (5000 if source=="assembly" else 5130)
+        logax.set_xlim(lower,5585)
+        if has_accompanying:
+            oa=axes[row,3]
+            for kind,curve in sorted(origin.items()):
+                label=" + ".join(name for j,name in enumerate(FAMILY_NAMES) if kind & (1<<j))
+                h,=oa.plot(DISPLAY_ENERGY,np.where(curve>=1e-8,curve,np.nan),
+                           color={1:"#237974",3:"#a84360",5:"#ca7412",9:"#78529b"}.get(kind,plt.get_cmap("tab10")(int(kind)%10)),
+                           lw=1.15)
+                origin_handles[label]=h
+            oa.set(yscale="log",ylim=(1e-8,max(.04,1.25*total.max())),xlim=(lower,5585))
+        for a in axes[row]: a.grid(axis="y",alpha=.16)
+    lo,hi=fit_window(source,view in (FULL,FAMILY),max(ENC))
+    for j in (0,2): axes[-1,j].set_xlim(lo,hi)
+    labels=["Validation MC","Template sum"]+[f"{l} keV" for l in lines if f"{l} keV" in legend_handles]
+    fig.legend([legend_handles[l] for l in labels],labels,loc="upper center",bbox_to_anchor=(.5,.929),
+               ncol=min(7,len(labels)),frameon=False,fontsize=9)
+    if origin_handles:
+        fig.legend(origin_handles.values(),origin_handles.keys(),loc="lower center",bbox_to_anchor=(.5,.012),
+                   ncol=4,frameon=False,fontsize=8,title="Charge contributors on selected pads (exclusive event classes)",title_fontsize=8)
+    fig.text(.5,.055,"Reconstructed energy (keV)     |     Residual in 10⁻³ / keV; shown within the fit window",ha="center",fontsize=10)
+    pdf.savefig(fig);plt.close(fig)
+
+
+def plot_fold_components(root,old,out,params):
+    from .report_am241 import ordered_layout, read_sample
+    layout=ordered_layout()
+    audit=[]
     with PdfPages(out/"template-spectra.pdf") as pdf:
-        for view in VIEWS:
-            for source in ("assembly","exit"):
-                for mode in reversed(MODES):
-                    fig,axes=plt.subplots(5,2,figsize=(11,12),layout="constrained",sharex=True)
-                    fig.suptitle(f"{view}  ·  {source}  ·  {mode}\nNe/CO₂ 90:10, 800 mbar   |   sums of held-out predictions",fontsize=14)
-                    for i,enc in enumerate(ENC):
-                        for j,field in enumerate(FIELDS):
-                            ax=axes[i,j]; key=(source,field,view,enc,mode)
-                            r,c=rows.loc[key],curves.loc[key]
-                            c=c[c.energy_keV.between(r.fit_min_keV,r.fit_max_keV)]
-                            ax.plot(c.energy_keV,c.direct/r.n_events,lw=2.5,color="#225a93",label="Direct spectrum")
-                            ax.plot(c.energy_keV,c.template/r.n_events,lw=1.3,ls="--",color="#cf6026",label="Fitted template")
-                            ax.text(.02,.95,f"ENC {enc} e⁻\nPeak {r.fit_peak_keV:.2f} keV\nFWHM {r.fit_FWHM_keV:.2f} keV\nR {r.fit_R_pct:.3f}%",ha="left",va="top",transform=ax.transAxes,fontsize=8)
-                            ax.set_ylim(bottom=0);ax.grid(axis="y",alpha=.16)
-                            if i==0: ax.set_title(f"{field} V/cm")
-                    axes[0,1].legend(fontsize=8,loc="upper right")
-                    fig.supxlabel("Reconstructed energy (keV)");fig.supylabel("Probability density (1/keV)")
-                    pdf.savefig(fig);plt.close(fig)
+        for source in ("assembly","exit"):
+            for field in FIELDS:
+                views,branch=samples(root,old,source,field)
+                families,_,_,ids=read_sample(root,"tagged",source,field,layout)
+                families=families[np.argsort(ids)][:,:,layout.red_frame.to_numpy()]
+                halves=np.array_split(np.random.default_rng(SEED).permutation(len(branch)),2)
+                for view,q,sel in sorted(views,key=lambda v: VIEWS.index(v[0])):
+                    mixed=view in (FULL,FAMILY)
+                    labels=branch.astype(int) if mixed else np.full(len(branch),5486)
+                    lines=[l for l in LINE_ORDER if np.any(labels[sel]==l)]
+                    lines+=sorted(set(labels[sel])-set(lines))
+                    for mode in reversed(MODES):
+                        pages=[[],[]]
+                        for enc in ENC:
+                            hit=q>5*enc
+                            energy=(q*hit).sum(1)*W/1000
+                            widths=enc*W/1000*np.sqrt(hit.sum(1)) if mode==MODES[1] and enc else np.full(len(q),BANDWIDTH)
+                            origins=np.ones(len(q),dtype=int)
+                            if view in (FULL,TRUTH):
+                                active=(families*hit[:,None,:]).sum(axis=2)>0
+                                origins=active @ (1<<np.arange(active.shape[1]))
+                            groups=[]
+                            for ix in halves:
+                                ix=ix[sel[ix]]; tags=labels[ix]
+                                weights=np.ones((1,len(ix)))
+                                if mixed: weights=branch_weights(weights,tags)
+                                groups.append(split_curves(energy[ix],widths[ix],tags,origins[ix],weights[0]))
+                            for j in (0,1):
+                                r=params.loc[(source,field,view,enc,mode,j)]
+                                direct=groups[1-j][0]/r.target_events
+                                def fitted(parts):
+                                    return {k:r.relative_norm/r.target_events*np.interp(
+                                        DISPLAY_ENERGY-r.delta_keV,DISPLAY_ENERGY,a,left=0,right=0) for k,a in parts.items()}
+                                pieces=fitted(groups[j][1]); origin=fitted(groups[j][2])
+                                total=sum(pieces.values())
+                                np.testing.assert_allclose(total,sum(origin.values()),atol=2e-12)
+                                # Verify the displayed curves reproduce the stored fold-specific fit.
+                                for curve,expected in ((total,[r.fit_mode_keV,r.fit_FWHM_keV]),
+                                                       (direct,[r.target_mode_keV,r.target_FWHM_keV])):
+                                    measured=peak_metrics(np.interp(GRID,DISPLAY_ENERGY,curve))[:2]
+                                    np.testing.assert_allclose(measured,expected,atol=.007,rtol=0)
+                                pages[j].append((enc,direct,pieces,origin,r))
+                                ix=halves[j][sel[halves[j]]]
+                                for line in lines:
+                                    count=int(np.sum(labels[ix]==line))
+                                    audit.append(dict(source=source,field_V_cm=field,component=view,ENC_e=enc,
+                                         mode=mode,template_fold=j,birth_keV=line,template_events=count))
+                        for j,page in enumerate(pages):
+                            component_page(pdf,view,source,field,mode,j,page,lines)
+    pd.DataFrame(audit).to_csv(out/"template-branch-counts.csv",index=False)
+
+
+def render_resolution(out,rows,gaussian):
     with PdfPages(out/"template-resolution.pdf") as pdf:
         for view in VIEWS:
             for mode in reversed(MODES):
@@ -187,7 +317,7 @@ if __name__=="__main__":
     with ProcessPoolExecutor(max_workers=4) as pool:
         parts=list(pool.map(analyze,jobs))
     keys=["source","field_V_cm","component","ENC_e","mode"]
-    r,folds,c=[pd.concat(group).set_index(keys).sort_index() for group in zip(*parts)]
+    r,folds=[pd.concat(group).set_index(keys).sort_index() for group in zip(*parts)]
     assert len(r)==160 and r.index.is_unique and len(folds)==320
     g=pd.read_csv(a.root/"enc-peak-fits/enc-peak-fits.csv").set_index(keys).reindex(r.index)
     for metric in METRICS:
@@ -196,4 +326,5 @@ if __name__=="__main__":
     a.out.mkdir(exist_ok=True,parents=True)
     r.to_csv(a.out/"template-results.csv")
     folds.to_csv(a.out/"template-parameters.csv")
-    render(a.out,r,c,g)
+    render_resolution(a.out,r,g)
+    plot_fold_components(a.root,a.old,a.out,folds.set_index("template_fold",append=True))
