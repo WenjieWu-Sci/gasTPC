@@ -86,19 +86,18 @@ def fit_all(df):
 # Three dominant lines in the campaign's Geant4 RDM 6.1.2 alpha-branches.csv.
 LINE_KEV = np.array([5485.5914, 5442.8954, 5388.2809])
 BRANCH = np.array([84.606, 13.070, 1.6562])
-NOMINAL_EFF_FACTOR = 1.25
 NOMINAL_SPACING_SIGMA = 2.0
 
 
-def triplet_fit(data, field, eff_factor, spacing_sigma, limits=(5260, 5460)):
+def triplet_fit(data, field, spacing_sigma, limits=(5260, 5460)):
     bins = data[(data.low_keV >= limits[0]) & (data.low_keV < limits[1])].sort_values("low_keV")
     lo = bins.low_keV.to_numpy()[:, None]
     counts = bins.count_per_2keV.to_numpy()
     assert np.all(np.diff(lo[:, 0]) == 2)
 
     def unpack(v):
-        main_area, main_mu, sigma, log_eff2, log_eff3, shift2, shift3, bg = v
-        areas = main_area * BRANCH / BRANCH[0] * np.exp([0, log_eff2, log_eff3])
+        main_area, main_mu, sigma, shift2, shift3, bg = v
+        areas = main_area * BRANCH / BRANCH[0]
         mus = main_mu + (LINE_KEV - LINE_KEV[0]) + np.array([0, shift2, shift3])
         return areas, mus, sigma, bg
 
@@ -111,14 +110,14 @@ def triplet_fit(data, field, eff_factor, spacing_sigma, limits=(5260, 5460)):
         means = expected_counts(v)
         dev = 2 * (means - counts + xlogy(counts, counts/means))
         data_resid = np.sign(counts - means) * np.sqrt(np.maximum(dev, 0))
-        pulls = np.r_[v[3:5]/np.log(eff_factor), v[5:7]/spacing_sigma]
+        pulls = v[3:5]/spacing_sigma
         return np.r_[data_resid, pulls]
 
-    initial = [8200, 5400, 19, 0, 0, 0, 0, 1]
+    initial = [8200, 5400, 19, 0, 0, 1]
     def solve(observed, start):
         result = least_squares(residual, start, args=(observed,), x_scale="jac",
-                               bounds=([1, 5360, 1, -15, -15, -20, -20, 0],
-                                       [20000, 5440, 65, 5, 5, 20, 20, 150]),
+                               bounds=([1, 5360, 1, -20, -20, 0],
+                                       [20000, 5440, 65, 20, 20, 150]),
                                ftol=1e-10, xtol=1e-10)
         if not result.success:
             raise RuntimeError(result.message)
@@ -143,18 +142,18 @@ def triplet_fit(data, field, eff_factor, spacing_sigma, limits=(5260, 5460)):
 
     areas, mus, sigma, bg = unpack(result.x)
     peak, width = widths(result.x)
-    deviance = sum(result.fun[:-4]**2)
-    row = dict(field_V_cm=field, lo_keV=limits[0], hi_keV=limits[1], eff_factor=eff_factor,
+    deviance = sum(result.fun[:-2]**2)
+    row = dict(field_V_cm=field, lo_keV=limits[0], hi_keV=limits[1],
                spacing_sigma_keV=spacing_sigma, main_mu=mus[0], sigma_keV=sigma,
                single_fwhm_keV=2*FACTOR*sigma, single_R_pct=200*FACTOR*sigma/mus[0],
                composite_peak_keV=peak, composite_fwhm_keV=width, composite_R_pct=100*width/peak,
                baseline_per_keV=bg, spectrum_deviance=deviance, n_bins=len(counts),
-               n_parameters=8, penalty=sum(result.fun[-4:]**2))
+               n_parameters=len(result.x), penalty=sum(result.fun[-2:]**2))
     for line, area, mu in zip((5486, 5443, 5388), areas, mus):
         row[f"area_{line}"] = area
         row[f"mu_{line}"] = mu
-    row["rel_eff_5443"], row["rel_eff_5388"] = np.exp(result.x[3:5])
-    if (eff_factor, spacing_sigma, limits) == (NOMINAL_EFF_FACTOR, NOMINAL_SPACING_SIGMA, (5260, 5460)):
+    row["shift_5443_keV"], row["shift_5388_keV"] = result.x[3:5]
+    if (spacing_sigma, limits) == (NOMINAL_SPACING_SIGMA, (5260, 5460)):
         # Conditional on this response model and these fixed regularization settings.
         rng = np.random.default_rng(241000 + int(field))
         means = expected_counts(result.x)
@@ -162,7 +161,7 @@ def triplet_fit(data, field, eff_factor, spacing_sigma, limits=(5260, 5460)):
         for _ in range(499):
             replica = solve(rng.poisson(means), result.x)
             toy_peak, toy_width = widths(replica.x)
-            toys.append((sum(replica.fun[:-4]**2), 100*toy_width/toy_peak))
+            toys.append((sum(replica.fun[:-2]**2), 100*toy_width/toy_peak))
         toy_dev, toy_R = np.transpose(toys)
         row.update(n_toys=len(toys), gof_exceed=int(sum(toy_dev >= deviance)),
                    gof_p=(1 + sum(toy_dev >= deviance))/(len(toys)+1),
@@ -197,18 +196,21 @@ def triplet_panel(fig, grid, peakax, note, data, r):
     residual_ax.set(xlabel="Reconstructed energy (keV)", ylabel="Pull")
     note.text(0,.98,"Am-241 · all products",size=13,weight="bold",va="top")
     lines = [
-        "Three Gaussian lines + flat background",
-        f"Shared line FWHM   {r.single_fwhm_keV:.1f} keV ({r.single_R_pct:.3f}%)",
-        f"Composite FWHM    {r.composite_fwhm_keV:.1f} keV ({r.composite_R_pct:.3f}%)",
-        f"Fitted relative yields / branching ratios",
-        f"5486 : 5443 : 5388     1 : {r.rel_eff_5443:.2f} : {r.rel_eff_5388:.2f}",
-        "Efficiency ratio prior: ×/÷ 1.25 (1σ)",
-        "Spacing prior: 2 keV (1σ)",
-        f"Deviance {r.spectrum_deviance:.1f} · toy p = {r.gof_p:.3f}",
+        r"$f(E)=b+A_1\sum_i (I_i/I_1)\,G(E;\mu_i,\sigma)$",
+        "Fixed areas   84.606 : 13.070 : 1.6562",
+        f"Main area {r.area_5486:.0f} events   ·   b {r.baseline_per_keV:.2f} events/keV",
+        f"Branch (keV)        Fitted center (keV)",
+        *[f"{line}                       {r[f'mu_{line}']:.2f}" for line in (5486, 5443, 5388)],
+        f"Shared σ {r.sigma_keV:.2f} keV   ·   FWHM {r.single_fwhm_keV:.2f} keV",
+        f"Composite peak {r.composite_peak_keV:.2f} keV",
+        f"Composite FWHM {r.composite_fwhm_keV:.2f} keV  ({r.composite_R_pct:.3f}%)",
+        "Spacing constraint 2 keV (1σ)",
+        f"Deviance {r.spectrum_deviance:.1f}  ·  toys ≥ observed: {int(r.gof_exceed)}/{int(r.n_toys)}",
         "Pull = (observed − fitted) / √fitted",
     ]
     for i, line in enumerate(lines):
-        note.text(0,.83-i*.09,line,fontsize=9.4)
+        note.text(0,.87-i*.074,line,fontsize=9.4)
+
 
 
 def plot_page(pdf,data,fits,source,field,triplet=None):
@@ -247,7 +249,7 @@ def plot_page(pdf,data,fits,source,field,triplet=None):
         note.text(0,.87,"FWHM / fitted peak  ±  1 stat. σ",size=10)
         for i,r in enumerate(chosen.itertuples()):
             y=.70-i*.21
-            note.text(0,y,f"{r.peak} keV line",fontsize=10,color="#444")
+            note.text(0,y,f"{r.peak} keV line   ·   fitted center {r.mode_keV:.2f} keV",fontsize=10,color="#444")
             note.text(0,y-.09,f"{r.R_pct:.3f} ± {r.stat_pct:.3f}%   ({r.FWHM_keV:.1f} keV)",fontsize=11)
         note.text(0,.07,"Local Gaussian + flat background",fontsize=9)
     for ax in (overview,peakax): ax.grid(axis="y",alpha=.18)
@@ -261,16 +263,13 @@ def render(data,output):
     rows = []
     assembly = data[(data.source == "assembly") & (data.component == FULL)]
     for field, spectrum in assembly.groupby("field_V_cm"):
-        for factor in (1.10, NOMINAL_EFF_FACTOR, 1.50, np.inf):
-            rows.append(triplet_fit(spectrum, field, factor, NOMINAL_SPACING_SIGMA))
-        for spacing in (1., 5.):
-            rows.append(triplet_fit(spectrum, field, NOMINAL_EFF_FACTOR, spacing))
+        for spacing in (NOMINAL_SPACING_SIGMA, 1., 5.):
+            rows.append(triplet_fit(spectrum, field, spacing))
         for window in ((5268,5452), (5252,5468)):
-            rows.append(triplet_fit(spectrum, field, NOMINAL_EFF_FACTOR, NOMINAL_SPACING_SIGMA, window))
+            rows.append(triplet_fit(spectrum, field, NOMINAL_SPACING_SIGMA, window))
     triplets = pd.DataFrame(rows)
     triplets.to_csv(output/"red25-triplet-fits.csv",index=False)
-    nominal = triplets[(triplets.eff_factor==NOMINAL_EFF_FACTOR) &
-                       (triplets.spacing_sigma_keV==NOMINAL_SPACING_SIGMA) &
+    nominal = triplets[(triplets.spacing_sigma_keV==NOMINAL_SPACING_SIGMA) &
                        (triplets.lo_keV==5260)].set_index("field_V_cm")
     with PdfPages(output/"red25-spectra.pdf") as pdf:
         for (source,field),g in data.groupby(["source","field_V_cm"]):
