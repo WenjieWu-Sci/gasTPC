@@ -32,7 +32,10 @@ def low_yield_counts(hits, w, fano, rng):
     mean = energy.sum()*1000/w
     assert 0 < mean < 1001 and 0 < fano < 1
     trials = int(np.floor(mean/(1-fano)))
-    assert trials >= mean
+    if trials < mean:
+        from studies.energy_resolution.tools.am241_pads import yield_counts
+        total = yield_counts(mean, rng, fano)
+        return rng.multinomial(total, energy/energy.sum()).astype(np.int32)
     v0 = mean*(1-mean/trials)
     v1 = mean*(1-mean/(trials+1))
     mix = (fano*mean-v0)/(v1-v0)

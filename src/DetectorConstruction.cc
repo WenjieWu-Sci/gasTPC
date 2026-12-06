@@ -37,6 +37,7 @@
 #include "G4Tubs.hh"
 #include "G4VisAttributes.hh"
 
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 
@@ -240,10 +241,24 @@ G4VPhysicalVolume* DetectorConstruction::ConstructBuiltin() {
         rot.rotateY(hole.axis.theta());
         rot.rotateZ(hole.axis.phi());
         const G4Transform3D transform(rot,(hole.rear+hole.exit)*.5-plateCenter);
-        auto* metal = new G4SubtractionSolid("PerforatedCathode",cathSolid,tool,transform);
+        const auto& cfg = ConfigManager::Instance();
+        const bool usePaper = cfg.HasKey("paper_density_g_cm3");
+        auto* material = copper;
+        if (usePaper) {
+            const double density = cfg.GetDouble("paper_density_g_cm3", -1.);
+            if (!std::isfinite(density) || !(density > 0.))
+                throw std::runtime_error("Paper collimator density must be finite and positive");
+            material = new G4Material("CollimatorPaper",density*g/cm3,3);
+            material->AddElement(nist->FindOrBuildElement("C"),6);
+            material->AddElement(nist->FindOrBuildElement("H"),10);
+            material->AddElement(nist->FindOrBuildElement("O"),5);
+        }
+        auto* body = new G4SubtractionSolid(usePaper ? "FullCathodePaperWithBore" : "PerforatedCathode",
+                                            cathSolid,tool,transform);
         plate = new G4LogicalVolume(cathSolid,gas,"InactiveBoreGas");
-        auto* copperPlate = new G4LogicalVolume(metal,copper,"Cathode");
-        new G4PVPlacement(nullptr,{},copperPlate,"CathodeCopper",plate,false,0,true);
+        const char* name = usePaper ? "PaperCollimator" : "CathodeCopper";
+        auto* collimator = new G4LogicalVolume(body,material,usePaper ? name : "Cathode");
+        new G4PVPlacement(nullptr,{},collimator,name,plate,false,0,true);
         if (hole.gap > 0) {
             // An extra millimetre behind the source avoids emitting on a material boundary.
             const double depth=hole.gap+mm;

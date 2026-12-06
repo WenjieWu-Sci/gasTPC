@@ -1,5 +1,8 @@
 # Am-241 alpha-source transport
 
+See the [1.1 bar paper collimator study](paper-ne1100.md) for the optional
+paper geometry, configuration and measured simulation peak widths.
+
 Build the optional `am241-study` CMake target in the gasTPC checkout. It uses the existing detector and EM option 4 physics with Geant4 radioactive decay and atomic relaxation. Configure the runtime datasets for the Geant4 version, including `G4RADIOACTIVEDATA`, `G4LEVELGAMMADATA`, `G4LEDATA` and `G4ENSDFSTATEDATA`. The source reads the archived cathode-bore configuration. The electric field is zero for Geant4 tracks and the calibrated diffusion is applied offline for each field.
 
 ```text

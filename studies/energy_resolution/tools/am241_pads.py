@@ -15,22 +15,22 @@ W = 38.1
 FANO = 0.20
 
 
-def yield_counts(mean, rng):
+def yield_counts(mean, rng, fano=FANO):
     if mean >= 1000:
-        return max(0, round(rng.normal(mean, np.sqrt(FANO*mean))))
+        return max(0, round(rng.normal(mean, np.sqrt(fano*mean))))
     # Match both moments by mixing adjacent binomial trial counts at fixed mean.
-    trials = int(mean/(1-FANO))
+    trials = int(mean/(1-fano))
     if trials < mean or trials == 0:
         # At sub-pair energies, integer counts have a minimum attainable variance.
         base = int(mean)
         frac = mean-base
         vmin = frac*(1-frac)
-        if FANO*mean > vmin and rng.random() < (FANO*mean-vmin)/(mean-vmin):
+        if fano*mean > vmin and rng.random() < (fano*mean-vmin)/(mean-vmin):
             return rng.poisson(mean)
         return base + int(rng.random() < frac)
     v0 = mean*(1-mean/trials)
     v1 = mean*(1-mean/(trials+1))
-    trials += int(rng.random() < (FANO*mean-v0)/(v1-v0))
+    trials += int(rng.random() < (fano*mean-v0)/(v1-v0))
     return rng.binomial(trials,mean/trials)
 
 

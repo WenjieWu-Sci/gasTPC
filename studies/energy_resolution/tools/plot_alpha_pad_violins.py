@@ -38,8 +38,9 @@ def load_counts(path, layout):
         assert len(np.unique(data["event_id"])) == len(counts) and counts.min() >= 0
         ordered = counts[:, labels.get_indexer(layout.index)]
         primary = data["primary"]
-        assert np.all(primary > 0) and np.array_equal(primary, ordered.sum(axis=1) + data["outside"])
-        leakage = ordered[:, ~layout.readable].sum(axis=1) / primary
+        assert np.all(primary >= 0) and np.array_equal(primary, ordered.sum(axis=1) + data["outside"])
+        positive = primary > 0
+        leakage = ordered[positive][:, ~layout.readable].sum(axis=1) / primary[positive]
         return ordered, 100 * np.percentile(leakage, [16, 50, 84])
 
 
@@ -100,7 +101,7 @@ def make_page(gas, bar, field, source, counts, layout, leak, ymax):
     fig.text(.055, .866, "Leakage denominator: all primary electrons per event.    "
              "Dashed line: 40,000 e⁻ channel range.    Charge shown before clipping.", fontsize=10)
     fig.text(.055, .025, "Violins and printed medians use positive charges. A dash means zero hits.  "
-             "Hit fraction and leakage include all 10,000 events.", fontsize=10)
+             "Hit fraction uses all 10,000 entries; leakage requires positive primary charge.", fontsize=10)
     return fig
 
 

@@ -139,7 +139,9 @@ def run(root,old,out,replicas):
                                 legacy = q.sum(axis=1)*W/1000
                                 np.testing.assert_array_equal(np.histogram(legacy,np.arange(0,6002,2))[0],
                                                               expected.count_per_2keV)
-                                np.testing.assert_array_equal(mid.count_per_2keV,expected.count_per_2keV)
+                                recorded = expected.count_per_2keV.to_numpy().copy()
+                                recorded[0] -= np.count_nonzero(~retained)
+                                np.testing.assert_array_equal(mid.count_per_2keV,recorded)
                         if not noise:
                             thresh = metric
                             for bw_test in (1.,3.):
