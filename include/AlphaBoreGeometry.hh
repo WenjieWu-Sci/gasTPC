@@ -3,6 +3,7 @@
 #include "DriftGeometry.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4ThreeVector.hh"
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -24,6 +25,21 @@ struct AlphaBoreGeometry {
                   DriftGeometryFromConfig(cfg).cathodeZ_cm*cm - plate - gap};
         rear = source + axis*(gap/axis.z());
         exit = rear + axis*(plate/axis.z());
+        const bool x = cfg.HasKey("bore_exit_x_mm"), y = cfg.HasKey("bore_exit_y_mm");
+        if (x != y) throw std::runtime_error("Both bore exit coordinates are required");
+        if (x) {
+            const double ex = cfg.GetDouble("bore_exit_x_mm", std::nan(""));
+            const double ey = cfg.GetDouble("bore_exit_y_mm", std::nan(""));
+            if (!std::isfinite(ex) || !std::isfinite(ey) || !std::isfinite(phi))
+                throw std::runtime_error("Non-finite bore exit or azimuth");
+            exit.setX(ex*mm);
+            exit.setY(ey*mm);
+            rear = exit - axis*(plate/axis.z());
+            source = rear - axis*(gap/axis.z());
+        }
+        const double chamberRadius = cfg.GetDouble("tpc_radius_cm",10.)*cm;
+        if (std::max(exit.perp(),rear.perp()) + radius/axis.z() >= chamberRadius)
+            throw std::runtime_error("Bore intersects cylinder wall");
     }
     bool throughFace(const G4ThreeVector& vertex, const G4ThreeVector& dir,
                      const G4ThreeVector& face) const {

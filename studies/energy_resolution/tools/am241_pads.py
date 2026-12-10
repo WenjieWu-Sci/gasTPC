@@ -48,23 +48,34 @@ def event_groups(path):
         yield from carry.groupby("event_id",sort=False)
 
 
-def transport(work, data, limit=10000):
+def transport(work, data, limit=10000, *, pressure_mbar=800, fields=FIELDS,
+              transport_table=None, layout_file=None, library=None, entries_only=False):
+    if len(fields) != 2 or len(set(fields)) != 2:
+        raise ValueError("Paired counter requires two distinct fields")
     events = pd.read_csv(work/"events.csv").set_index("event_id")
     assert events.index.is_unique
     if work.parent.name=="tagged":
         events = events.loc[events.entered==1].iloc[:limit]
         assert len(events)==limit
-    layout = json.loads((data/"alpha-phase2-20261123-flush/phase2-layout.json").read_text())["cells"]
+    if entries_only:
+        events = events.loc[events.entered==1]
+    layout_file = layout_file or data/"alpha-phase2-20261123-flush/phase2-layout.json"
+    layout = json.loads(layout_file.read_text())["cells"]
     xy = np.array([c["center_mm"] for c in layout])
     qr = np.array([[c["lattice_q"], c["lattice_r"]] for c in layout])
     offsets = xy - qr @ np.array([[12,0],[6,6*np.sqrt(3)]])
     np.testing.assert_allclose(offsets-offsets[0],0,atol=1e-9)
     grid = np.zeros((64,64),np.int32)
     grid[qr[:,1]+32,qr[:,0]+32] = np.arange(1,99)
-    tr = pd.read_csv(data/"ar-ne-co2-60Vcm-20261124/transport-24.csv")
-    tr = tr[(tr.gas=="Ne") & (tr.pressure_abs_mbar==800)].set_index("field_V_cm")
-    ct = np.ascontiguousarray(tr.loc[[60,100,60,100],"CT_um_sqrt_cm"]/1000.)
-    counter = ctypes.CDLL(str(data/"alpha-projection-20261124/count_alpha_steps.so")).count_alpha_steps
+    tr = pd.read_csv(transport_table or data/"ar-ne-co2-60Vcm-20261124/transport-24.csv")
+    tr = tr[(tr.gas=="Ne") & (tr.pressure_abs_mbar==pressure_mbar)].set_index("field_V_cm")
+    selected = tr.loc[list(fields)*2]
+    if len(selected)!=4 or not selected.temperature_K.eq(293.15).all() or not selected.B_T.eq(0).all():
+        raise ValueError("Missing, duplicate or incompatible transport point")
+    ct = np.ascontiguousarray(selected.CT_um_sqrt_cm/1000., dtype=np.float64)
+    if not (np.isfinite(ct).all() and (ct>0).all()):
+        raise ValueError("Invalid transverse diffusion coefficient")
+    counter = ctypes.CDLL(str(library or data/"alpha-projection-20261124/count_alpha_steps.so")).count_alpha_steps
     floats = np.ctypeslib.ndpointer(np.float64,flags="C_CONTIGUOUS")
     ints = np.ctypeslib.ndpointer(np.int32,flags="C_CONTIGUOUS")
     counter.argtypes = [floats,ints,floats,ctypes.c_int,floats,ints,ints]
@@ -95,7 +106,7 @@ def transport(work, data, limit=10000):
         energy.append(deposited)
     assert len(keys)==len(set(keys))
     q = np.array(collected,dtype=np.int32).reshape(-1,4,2,99)
-    for j, field in enumerate(FIELDS):
+    for j, field in enumerate(fields):
         np.savez_compressed(work/f"pads-{field}.npz",counts=q[:,:,j,:], event_id=np.array(keys,dtype=int),
                             edep_keV=np.array(energy).reshape(-1,4), denominator=len(events),
                             channel=np.array([c["channel"] for c in layout]),family=FAMILIES,
