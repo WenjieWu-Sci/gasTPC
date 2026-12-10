@@ -34,7 +34,7 @@
 namespace fs = std::filesystem;
 
 struct Record {
-    std::ofstream events, steps, emissions;
+    std::ofstream events, steps, emissions, alphaPath;
     std::unordered_map<int, std::string> family;
     int id = -1;
     double birth = 0, excitation = 0, entry = 0;
@@ -44,6 +44,12 @@ struct Record {
     explicit Record(const fs::path& out)
       : events(out/"events.csv"), steps(out/"steps.csv"), emissions(out/"emissions.csv") {
         if (!events || !steps || !emissions) throw std::runtime_error("Cannot open output files");
+        if (ConfigManager::Instance().GetBool("record_primary_alpha_path",false)) {
+            alphaPath.open(out/"alpha-path.csv");
+            if (!alphaPath) throw std::runtime_error("Cannot open alpha path output");
+            alphaPath << std::setprecision(17)
+                      << "event_id,x0_mm,y0_mm,z0_mm,x1_mm,y1_mm,z1_mm,stopped,exited\n";
+        }
         events << std::setprecision(17) << "event_id,entered,alpha_birth_keV,entry_keV,x_mm,y_mm,z_mm,dir_x,dir_y,dir_z,excitation_keV,source_x_mm,source_y_mm,source_z_mm,initial_dx,initial_dy,initial_dz\n";
         steps << std::setprecision(12) << "event_id,family,x_mm,y_mm,drift_cm,edep_keV\n";
         emissions << std::setprecision(12) << "event_id,kind,energy_keV,model,track,parent,x_mm,y_mm,z_mm\n";
@@ -187,6 +193,15 @@ class Steps : public G4UserSteppingAction {
         auto v=pre->GetPosition();
         if (!r.entered && t->GetParentID()==0 && t->GetDefinition()==G4Alpha::Definition()) {
             r.entered=true; r.entry=pre->GetKineticEnergy(); r.pos=v; r.dir=pre->GetMomentumDirection();
+        }
+        if (r.alphaPath.is_open() && t->GetParentID()==0 && t->GetDefinition()==G4Alpha::Definition()) {
+            const auto* post=step->GetPostStepPoint();
+            const auto end=post->GetPosition();
+            const bool exited=post->GetPhysicalVolume()!=pre->GetPhysicalVolume();
+            const bool stopped=!exited && post->GetStepStatus()!=fGeomBoundary &&
+                t->GetTrackStatus()==fStopAndKill && post->GetKineticEnergy()==0.;
+            r.alphaPath<<r.id<<','<<v.x()/mm<<','<<v.y()/mm<<','<<v.z()/mm<<','
+                       <<end.x()/mm<<','<<end.y()/mm<<','<<end.z()/mm<<','<<stopped<<','<<exited<<'\n';
         }
         double energy=step->GetTotalEnergyDeposit()/keV;
         if (energy<=0) return;

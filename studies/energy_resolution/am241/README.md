@@ -25,3 +25,47 @@ The exit control starts each entered alpha at its paired assembly first-entry po
 - `source-audit/alpha-branches.csv` reports all branches in the installed decay table, including finite-sample zeros. The JSON records source moments, incoming phase-space comparisons, recoil kinematics, photon and electron counts, evaluated photon-yield checks, seeds and source data hashes.
 
 Source evaluation and model references are the [LNHB Am-241 tables](https://www.lnhb.fr/nuclides/Am-241_tables.pdf) and the [Geant4 radioactive decay reference](https://geant4.web.cern.ch/documentation/dev/prm_html/PhysicsReferenceManual/hadronic/Radioactive/radDecay.html).
+
+## Seven-pad row scan
+
+`row-scan.json` specifies the collimator material, thickness and bore diameter,
+absolute gas pressure, two offline drift fields, ENC and the signal channels.
+`run_row_scan.py` makes immutable per-case input files in a new output root.
+The bore exit is anchored in the gas-side plane, 1 mm inside the selected pad
+from its shared edge; the rear face is recomputed from thickness and angle.
+Pb, Cu and paper are supported (`paper_density_g_cm3` is required for paper).
+The 96 mm drift length is measured between the active surfaces, not the outer
+plate faces. `transport.complete` certifies event-file accounting, not physics.
+
+Use the pinned Geant4/source-data runtime of the historical paper study for
+comparison. Example from the repository root once `am241-study` is built:
+
+```text
+python studies/energy_resolution/am241/run_row_scan.py NEW_OUTPUT --binary build/am241-study --events 300 --pilot
+python -m studies.energy_resolution.am241.analyze_row_scan NEW_OUTPUT DATA_ROOT MATCHED_TRANSPORT_TABLE
+```
+
+`tagged` means ray-conditioned emission, not absolute source acceptance. The
+angle is the signed XY angle from the bore axis to the primary alpha's
+entry-to-in-gas-stop chord. Escapes and unresolved endpoints do not have a
+stop angle. `along_row` requires the stopped trajectory to stay within the
+signal-row union (including both first pads), with positive net advance.
+`row_pads_crossed` also records the reach of shorter tracks without requiring
+that every pad be reached. The spectra currently use all prompt families from
+the same tagged decay event; the mono-alpha and bore-exit controls are separate.
+
+`M` counts signal pads strictly above 5×ENC after independent Gaussian noise.
+Any side/endpoint veto pad strictly above the same threshold rejects the event;
+`M=0` does not enter the spectrum. A zero-ENC event hits a pad only with positive
+collected charge. `multiplicity=0` in `metrics.csv` denotes the aggregate of
+accepted M=1…7, not the no-hit population (reported as `m_zero`). `truth` is the
+historical truth threshold plus subsequent noise; `threshold` suppresses noise;
+`noise` freezes the hit/veto mask at positive truth charge. The peak fit is local
+around the modal feature and does not by itself identify the full-energy peak.
+Sparse/unsupported fits are blank. Two field responses and all ENC values share
+transport events, with paired noise draws and aggregate event-bootstrap indices.
+
+The offline response consumes exact-pressure, exact-field Ne/CO₂ transport
+points at 293.15 K, B=0. `tools/ne_co2_diffusion_scan.py` combines the historical
+sweep with the new solver extractions and produces a Ne-only figure and CSV;
+`--response-only` verifies only the exact 14 points required by pad response.

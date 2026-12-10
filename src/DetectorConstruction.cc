@@ -242,8 +242,17 @@ G4VPhysicalVolume* DetectorConstruction::ConstructBuiltin() {
         rot.rotateZ(hole.axis.phi());
         const G4Transform3D transform(rot,(hole.rear+hole.exit)*.5-plateCenter);
         const auto& cfg = ConfigManager::Instance();
-        const bool usePaper = cfg.HasKey("paper_density_g_cm3");
-        auto* material = copper;
+        const bool hasPaperDensity = cfg.HasKey("paper_density_g_cm3");
+        const auto plateMaterial = cfg.GetString("collimator_material", hasPaperDensity ? "paper" : "copper");
+        const bool usePaper = plateMaterial == "paper";
+        const bool useLead = plateMaterial == "lead";
+        if ((!usePaper && !useLead && plateMaterial != "copper") || (!usePaper && hasPaperDensity))
+            throw std::runtime_error("Invalid collimator material or conflicting paper density");
+        auto* material = useLead ? nist->FindOrBuildMaterial("G4_Pb") : copper;
+        const auto back = hole.exit-hole.rear;
+        G4cout << "[Bore] material=" << material->GetName()
+               << " rear_mm=" << hole.rear/mm << " exit_mm=" << hole.exit/mm
+               << " axial_mm=" << back.mag()/mm << G4endl;
         if (usePaper) {
             const double density = cfg.GetDouble("paper_density_g_cm3", -1.);
             if (!std::isfinite(density) || !(density > 0.))
@@ -256,7 +265,7 @@ G4VPhysicalVolume* DetectorConstruction::ConstructBuiltin() {
         auto* body = new G4SubtractionSolid(usePaper ? "FullCathodePaperWithBore" : "PerforatedCathode",
                                             cathSolid,tool,transform);
         plate = new G4LogicalVolume(cathSolid,gas,"InactiveBoreGas");
-        const char* name = usePaper ? "PaperCollimator" : "CathodeCopper";
+        const char* name = usePaper ? "PaperCollimator" : (useLead ? "LeadCollimator" : "CathodeCopper");
         auto* collimator = new G4LogicalVolume(body,material,usePaper ? name : "Cathode");
         new G4PVPlacement(nullptr,{},collimator,name,plate,false,0,true);
         if (hole.gap > 0) {

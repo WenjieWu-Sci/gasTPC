@@ -1,1 +1,5 @@
 build/
+
+# Python analysis caches
+__pycache__/
+*.py[cod]
