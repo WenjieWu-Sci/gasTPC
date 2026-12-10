@@ -14,8 +14,11 @@ validated Magboltz table. The initial run did not change prior results. On 2026-
 ## Execution and validation
 
 Authoritative workspace on imp-ubuntu:
-`~/Data/gasTPC-energy-resolution/am241-row-scan-20261210/worktree`,
-branch `codex/am241-row-scan` at `ef96810` plus local changes. Raw count slot 0
+A temporary worktree under
+`~/Data/gasTPC-energy-resolution/am241-row-scan-20261210/` was used on
+branch `codex/am241-row-scan`, based on `ef96810`; code commit `0b6d1dc`
+contains the submitted implementation. Results remain in that parent directory
+after the worktree is removed. Raw count slot 0
 is outside; slots 1–98 map to ordered channel names. The original run's
 channel-labelled products are invalid (see `diagnostics/channel-index-audit`
 in the output root). New analyzer corrects that mapping and confines automatic
@@ -26,10 +29,9 @@ with analyzer and accounting checks, before the full grid. Look at sibling
 `angle-pilot-*` and `angle-grid-*` logs. The new output root `angle-grid` is
 separate from `grid`. Keep transport/pads, event tables, configs, and dropped
 peak fits; estimated raw evidence about 0.55 TB vs 1.5 TB available at launch.
-The first gate not yet verified here is two-angle pilot execution and closure.
-After completion, verify both grids and all 10,000-event case counts, audit
-named readout sum plus outside charge and gated multiplicity, and independently
-inspect fitted high-energy peak quality before comparing resolutions.
+The two-angle pilot and full-grid accounting checks passed. Selected
+high-energy peak quality still requires scientific review before using a
+ranking as a hardware optimum.
 
 ### Full-grid checkpoint
 
